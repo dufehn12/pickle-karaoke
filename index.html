@@ -70,7 +70,7 @@ input,select,textarea{font-family:inherit}
 .panel-title{font-size:13px;font-weight:900;color:var(--dim);letter-spacing:.02em;margin-bottom:8px}
 .set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
 .set-item{min-width:0}
-.set-item.wide{grid-column:1/-1}
+.set-item.wide,.set-item.wide2{grid-column:1/-1}
 .set-label{font-size:11.5px;font-weight:800;color:var(--dim);margin-bottom:5px;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .set-label-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
 .set-label-row .set-label{margin-bottom:0}
@@ -347,6 +347,8 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
   .sing-grid{grid-template-columns:minmax(0,1.42fr) minmax(300px,.78fr);align-items:start;gap:14px}
   .side-col{position:sticky;top:10px}
   .set-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .set-item.wide{grid-column:span 2}
+  .set-item.wide2{grid-column:span 2}
   .canvas-wrap{height:clamp(170px,24vh,250px)}
   .lyrics-panel{min-height:148px}
   .ly-cur{font-size:clamp(22px,2.6vw,30px)}
@@ -455,7 +457,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
             <div class="set-hint">한 옥타브 높게/낮게 불러도 같은 음으로 인정해요.</div>
           </div>
 
-          <div class="set-item">
+          <div class="set-item wide2">
             <div class="set-label-row">
               <div class="set-label">마이크 모니터</div>
               <button type="button" class="toggle-btn" data-toggle="monitor"><span>🎙 모니터</span><b>OFF</b></button>
@@ -4536,6 +4538,13 @@ async function fetchLrcFor(song) {
   }
   const terms = [];
   const pushTerm = v => { v = String(v || '').trim(); if (v && terms.indexOf(v) < 0) terms.push(v); };
+  // YouTube 금영 영상 제목의 괄호 안 영문 제목/가수 (예: "밤 편지 - 아이유(Through the Night - IU)") → LRCLIB 검색용
+  const rawT = String(rec.kySum || '').replace(/\[[^\]]*\]/g, ' ').replace(/\(KY\.?\s*\d+\)/gi, ' ');
+  const parens = rawT.match(/\(([^)]+)\)/g) || [];
+  parens.forEach(p => {
+    const inner = p.slice(1, -1).replace(/KY\.?\s*\d+/ig, '').replace(/\s+/g, ' ').trim();
+    if (inner && !/[가-힣]/.test(inner) && inner.length >= 2) pushTerm(inner);
+  });
   if (!/가수 미상/.test(cleanArtist)) pushTerm(cleanTitle + ' ' + cleanArtist);
   pushTerm(cleanTitle + ' ' + artist);
   pushTerm(cleanTitle);
