@@ -2419,9 +2419,8 @@ async function seedPresetSongs() {
     if (deleted.has(rec.id)) continue; // 🗑 삭제한 프리셋은 되살리지 않는다
     const prev = prevById.get(rec.id);
     if (prev) {
-      // 사용자가 맞춰 둔 가사 싱크 오프셋과 학습된 실제 영상 길이는 새 프리셋 정의로 덮어쓰지 않아요
+      // 사용자가 맞춰 둔 가사 싱크 오프셋은 새 프리셋 정의로 덮어쓰지 않아요 (길이·가사 타임스탬프는 최신 보정값 사용)
       if (typeof prev.lyricsOffset === 'number' && isFinite(prev.lyricsOffset)) rec.lyricsOffset = clamp(prev.lyricsOffset, LYRICS_OFFSET_MIN, LYRICS_OFFSET_MAX);
-      if (typeof prev.duration === 'number' && prev.duration > 0) rec.duration = prev.duration;
     }
     try { await dbPut(rec); } catch (e) { /* ignore */ }
   }
