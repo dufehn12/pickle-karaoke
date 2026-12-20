@@ -66,6 +66,14 @@ input,select,textarea{font-family:inherit}
 .screen.active{display:block}
 
 /* ---------- home ---------- */
+.settings-panel summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+.settings-panel summary::-webkit-details-marker{display:none}
+.settings-panel summary.panel-title{margin-bottom:0}
+.settings-panel[open] summary.panel-title{margin-bottom:8px}
+.settings-panel summary::after{content:'▾';color:var(--dim);font-size:13px;transition:transform .15s}
+.settings-panel:not([open]) summary::after{transform:rotate(-90deg)}
+.sum-hint{font-size:10px;color:var(--dimmer);font-weight:600;flex:1;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px}
 .panel-title{font-size:13px;font-weight:900;color:var(--dim);letter-spacing:.02em;margin-bottom:8px}
 .set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
@@ -354,7 +362,21 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
   .ly-cur{font-size:clamp(22px,2.6vw,30px)}
 }
 @media (max-width:560px){
+  .brand-text p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+  .toggle-btn span{display:none}
+  .toggle-btn{padding:4px 10px}
+  .set-label{white-space:nowrap}
   .set-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+  .ready-kicker,.ready-small{display:none}
+  .ready-overlay{gap:2px;padding:6px}
+  .ready-overlay h3{font-size:16px}
+  .ready-meta{font-size:9.5px}
+  .ready-hint{font-size:9.8px;line-height:1.35;margin:0 0 2px}
+  .btn-xl{min-height:42px;font-size:15px;padding:6px 20px;border-radius:14px}
+  .lyric-btn{padding:4px 8px;font-size:11px;min-height:36px}
+  .lyric-tools-label{display:none}
+  .lyric-offset{min-width:38px;font-size:11.5px}
+  .canvas-wrap{height:clamp(152px,23vh,200px)}
   .song-grid{grid-template-columns:1fr;gap:7px}
   .song-card{padding:8px;gap:9px}
   .song-cover{width:66px;height:66px;flex:0 0 66px}
@@ -409,8 +431,8 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
   <main>
     <!-- ================= HOME ================= -->
     <section id="screenHome" class="screen active" aria-label="곡 선택">
-      <div class="panel settings-panel">
-        <div class="panel-title">🎛 무대 설정</div>
+      <details class="panel settings-panel" id="settingsDetails" open>
+        <summary class="panel-title">🎛 무대 설정 <span class="sum-hint">입력 · 키 · 볼륨 · 가이드 · 옥타브 · 에코</span></summary>
         <div class="set-grid">
           <div class="set-item wide">
             <div class="set-label">입력 방식</div>
@@ -470,7 +492,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
             <div class="set-hint">🎧 이어폰 권장 — 스피커로 모니터를 켜면 하울링(삐- 소리)이 생길 수 있어요.</div>
           </div>
         </div>
-      </div>
+      </details>
 
       <div class="section-head">
         <h2>🎵 노래방 목록</h2>
@@ -5277,6 +5299,7 @@ function v2Init() {
   window.addEventListener('unhandledrejection', ev => { try { window.__errors.push('unhandledrejection: ' + String((ev.reason && ev.reason.message) || ev.reason)); } catch (e) {} });
   loadQueue();
   renderQueue();
+  try { if (window.innerWidth < 720 && $('#settingsDetails')) $('#settingsDetails').open = false; } catch (e) {}
   // auto-next checkbox
   const anc = $('#autoNextChk');
   if (anc) {
