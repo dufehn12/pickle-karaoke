@@ -459,8 +459,14 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
           </div>
 
           <div class="set-item">
-            <div class="set-label">반주 볼륨 <span class="val" id="accVolVal">80%</span></div>
-            <input type="range" id="accVol" min="0" max="100" step="1" value="80" aria-label="반주 볼륨">
+            <div class="set-label">반주 볼륨 <span class="val" id="accVolVal">100%</span></div>
+            <input type="range" id="accVol" min="0" max="100" step="1" value="100" aria-label="반주 볼륨">
+          </div>
+
+          <div class="set-item">
+            <div class="set-label">🎙 마이크 감도 <span class="val" id="micGainVal">250%</span></div>
+            <input type="range" id="micGain" min="50" max="300" step="5" value="250" aria-label="마이크 감도">
+            <div class="set-hint">목소리가 작게 잡히면 올려 보세요. 기본 250% (소프트웨어 증폭)</div>
           </div>
 
           <div class="set-item">
@@ -1557,7 +1563,9 @@ function validateSong(song) {
    ============================================================ */
 let ctx = null;
 let master = null, comp = null, songOut = null, musicBus = null, guideBus = null;
-let micHP = null, micDry = null, echoDelay = null, echoFb = null, echoWet = null, analyser = null;
+let micHP = null, micGainNode = null, micDry = null, echoDelay = null, echoFb = null, echoWet = null, analyser = null;
+let synthBus = null;
+const SYNTH_TRIM = 1.75; // 내장 신스 반주 출력 보정 (예전 레벨 대비 ~1.75배)
 let noiseBuf = null;
 let micStream = null, micSource = null, micReady = false;
 let analyserFloat = null, analyserBytes = null;
@@ -1579,8 +1587,13 @@ function ensureAudio() {
   musicBus = ctx.createGain(); musicBus.gain.value = settings.accVol; musicBus.connect(songOut);
   guideBus = ctx.createGain(); guideBus.gain.value = settings.guideOn ? settings.guideVol : 0; guideBus.connect(songOut);
 
-  // mic monitor chain (dry + echo) — analysis tap is separate
+  // 내장 신스 반주 전용 트림 버스 (유튜브·내 MR에는 영향 없음)
+  synthBus = ctx.createGain(); synthBus.gain.value = SYNTH_TRIM; synthBus.connect(musicBus);
+
+  // mic input chain: source → micGainNode(소프트웨어 감도 증폭) → micHP → monitor/echo/analyser
+  micGainNode = ctx.createGain(); micGainNode.gain.value = settings.micGain != null ? settings.micGain : 2.5;
   micHP = ctx.createBiquadFilter(); micHP.type = 'highpass'; micHP.frequency.value = 70;
+  micGainNode.connect(micHP);
   micDry = ctx.createGain(); micDry.gain.value = 0; micDry.connect(master);
   echoDelay = ctx.createDelay(1.0); echoDelay.delayTime.value = 0.19;
   echoFb = ctx.createGain(); echoFb.gain.value = 0;
@@ -1613,9 +1626,13 @@ function applyAudioSettings() {
   try {
     musicBus.gain.setTargetAtTime(settings.accVol, t, 0.03);
     guideBus.gain.setTargetAtTime(settings.guideOn ? settings.guideVol : 0, t, 0.03);
-    micDry.gain.setTargetAtTime(settings.micMonitor ? 0.72 : 0, t, 0.04);
+    const mg = (settings.micGain != null ? settings.micGain : 2.5);
+    if (micGainNode) micGainNode.gain.setTargetAtTime(mg, t, 0.03);
+    // 모니터/에코는 감도 증폭분을 역보정해 하울링·과대 출력을 막는다 (감도와 무관하게 일정 음량)
+    const monComp = 1 / Math.max(1, mg);
+    micDry.gain.setTargetAtTime(settings.micMonitor ? Math.min(0.72, 0.72 * monComp) : 0, t, 0.04);
     const eAmt = (settings.echoAmt != null ? settings.echoAmt : 0.4);
-    echoWet.gain.setTargetAtTime((settings.micMonitor && settings.echo) ? (0.22 + eAmt * 0.65) : 0, t, 0.05);
+    echoWet.gain.setTargetAtTime((settings.micMonitor && settings.echo) ? ((0.22 + eAmt * 0.65) * monComp) : 0, t, 0.05);
     echoFb.gain.setTargetAtTime((settings.micMonitor && settings.echo) ? (0.12 + eAmt * 0.45) : 0, t, 0.05);
   } catch (e) {}
 }
@@ -1657,7 +1674,7 @@ function instEP(when, midi, dur, vel) {
   g.gain.setValueAtTime(Math.max(0.0002, sus), relStart);
   g.gain.exponentialRampToValueAtTime(0.0001, relStart + 0.32);
   const stopAt = relStart + 0.36;
-  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(musicBus);
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(synthBus);
   o.start(when); o2.start(when); o.stop(stopAt); o2.stop(stopAt);
 }
 
@@ -1675,7 +1692,7 @@ function instPad(when, midi, dur, vel) {
     const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, when); o.detune.value = i === 0 ? -7 : 7;
     o.connect(filt); o.start(when); o.stop(stopAt);
   }
-  filt.connect(g); g.connect(musicBus);
+  filt.connect(g); g.connect(synthBus);
 }
 
 function instPluck(when, midi, dur, vel) {
@@ -1693,7 +1710,7 @@ function instPluck(when, midi, dur, vel) {
   g.gain.linearRampToValueAtTime(peak, when + 0.004);
   g.gain.exponentialRampToValueAtTime(0.0001, when + hold + 0.12);
   const stopAt = when + hold + 0.2;
-  o.connect(filt); o2.connect(f2g); f2g.connect(filt); filt.connect(g); g.connect(musicBus);
+  o.connect(filt); o2.connect(f2g); f2g.connect(filt); filt.connect(g); g.connect(synthBus);
   o.start(when); o2.start(when); o.stop(stopAt); o2.stop(stopAt);
 }
 
@@ -1715,7 +1732,7 @@ function instStab(when, midi, dur, vel) {
   g.gain.setValueAtTime(Math.max(0.0002, peak * 0.45), relStart);
   g.gain.exponentialRampToValueAtTime(0.0001, relStart + 0.07);
   const stopAt = relStart + 0.1;
-  o.connect(filt); o2.connect(m2); m2.connect(filt); filt.connect(g); g.connect(musicBus);
+  o.connect(filt); o2.connect(m2); m2.connect(filt); filt.connect(g); g.connect(synthBus);
   o.start(when); o2.start(when); o.stop(stopAt); o2.stop(stopAt);
 }
 
@@ -1733,7 +1750,7 @@ function instBell(when, midi, dur, vel) {
     const gg = ctx.createGain(); gg.gain.value = parts[i][1];
     o.connect(gg); gg.connect(g); o.start(when); o.stop(stopAt);
   }
-  g.connect(musicBus);
+  g.connect(synthBus);
 }
 
 function instBass(when, midi, dur, vel) {
@@ -1750,7 +1767,7 @@ function instBass(when, midi, dur, vel) {
   g.gain.setValueAtTime(Math.max(0.0002, sus), relStart);
   g.gain.exponentialRampToValueAtTime(0.0001, relStart + 0.08);
   const stopAt = relStart + 0.1;
-  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(musicBus);
+  o.connect(g); o2.connect(g2); g2.connect(g); g.connect(synthBus);
   o.start(when); o2.start(when); o.stop(stopAt); o2.stop(stopAt);
 }
 
@@ -1765,7 +1782,7 @@ function drumKick(when, vel) {
   g.gain.setValueAtTime(0.0001, when);
   g.gain.linearRampToValueAtTime(0.62 * vel, when + 0.004);
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.3);
-  o.connect(g); g.connect(musicBus); o.start(when); o.stop(when + 0.32);
+  o.connect(g); g.connect(synthBus); o.start(when); o.stop(when + 0.32);
 }
 function drumSnare(when, vel) {
   const n = noiseSrc(when);
@@ -1774,11 +1791,11 @@ function drumSnare(when, vel) {
   g.gain.setValueAtTime(0.0001, when);
   g.gain.linearRampToValueAtTime(0.22 * vel, when + 0.002);
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.16);
-  n.connect(f); f.connect(g); g.connect(musicBus);
+  n.connect(f); f.connect(g); g.connect(synthBus);
   n.start(when); n.stop(when + 0.18);
   const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.setValueAtTime(185, when);
   const g2 = ctx.createGain(); g2.gain.setValueAtTime(0.16 * vel, when); g2.gain.exponentialRampToValueAtTime(0.0001, when + 0.09);
-  o.connect(g2); g2.connect(musicBus); o.start(when); o.stop(when + 0.11);
+  o.connect(g2); g2.connect(synthBus); o.start(when); o.stop(when + 0.11);
 }
 function drumHat(when, vel, open) {
   const n = noiseSrc(when);
@@ -1788,7 +1805,7 @@ function drumHat(when, vel, open) {
   g.gain.setValueAtTime(0.0001, when);
   g.gain.linearRampToValueAtTime(0.11 * vel, when + 0.002);
   g.gain.exponentialRampToValueAtTime(0.0001, when + d);
-  n.connect(f); f.connect(g); g.connect(musicBus);
+  n.connect(f); f.connect(g); g.connect(synthBus);
   n.start(when); n.stop(when + d + 0.02);
 }
 function drumShaker(when, vel) {
@@ -1798,7 +1815,7 @@ function drumShaker(when, vel) {
   g.gain.setValueAtTime(0.0001, when);
   g.gain.linearRampToValueAtTime(0.07 * vel, when + 0.008);
   g.gain.exponentialRampToValueAtTime(0.0001, when + 0.075);
-  n.connect(f); f.connect(g); g.connect(musicBus);
+  n.connect(f); f.connect(g); g.connect(synthBus);
   n.start(when); n.stop(when + 0.09);
 }
 function drumClap(when, vel) {
@@ -1810,7 +1827,7 @@ function drumClap(when, vel) {
     const amp = 0.16 * vel * (i === 2 ? 1.4 : 0.8);
     g.gain.setValueAtTime(amp, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + (i === 2 ? 0.16 : 0.03));
-    n.connect(f); f.connect(g); g.connect(musicBus);
+    n.connect(f); f.connect(g); g.connect(synthBus);
     n.start(t0); n.stop(t0 + 0.19);
   }
 }
@@ -1991,7 +2008,7 @@ function autoCorrelate(buf, sr) {
   let sumSq = 0;
   for (let i = 0; i < n; i++) { const v = buf[i]; sumSq += v * v; }
   const rms = Math.sqrt(sumSq / n);
-  if (rms < 0.009) return { midi: null, freq: 0, clarity: 0, rms }; // noise gate
+  if (rms < 0.006) return { midi: null, freq: 0, clarity: 0, rms }; // noise gate (감도 증폭 + 완화한 임계값)
   if (!PITCH.sq || PITCH.sq.length !== n + 1) PITCH.sq = new Float32Array(n + 1);
   const sq = PITCH.sq; sq[0] = 0;
   for (let i = 0; i < n; i++) sq[i + 1] = sq[i] + buf[i] * buf[i];
@@ -2008,7 +2025,7 @@ function autoCorrelate(buf, sr) {
     corr[lag] = c;
     if (c > best) { best = c; bestLag = lag; }
   }
-  if (best < 0.68 || bestLag < 0) return { midi: null, freq: 0, clarity: best, rms };
+  if (best < 0.62 || bestLag < 0) return { midi: null, freq: 0, clarity: best, rms };
   // prefer the shortest-lag local peak close to the global best (avoids sub-octave errors)
   let chosen = bestLag;
   for (let lag = minLag + 1; lag < maxLag; lag++) {
@@ -2112,9 +2129,10 @@ function pitchShiftBuffer(ac, buffer, semis) {
 /* ============================================================
    APP STATE & SETTINGS
    ============================================================ */
-const DEFAULT_SETTINGS = { inputMode: 'mic', keyShift: 0, accVol: 0.8, guideVol: 0.55, guideOn: true, micMonitor: false, echo: false, octaveIgnore: true, echoAmt: 0.4, autoNext: true };
+const DEFAULT_SETTINGS = { inputMode: 'mic', keyShift: 0, accVol: 1, micGain: 2.5, guideVol: 0.55, guideOn: true, micMonitor: false, echo: false, octaveIgnore: true, echoAmt: 0.4, autoNext: true };
 let settings = Object.assign({}, DEFAULT_SETTINGS);
 const SETTINGS_KEY = 'neon-karaoke-settings-v1';
+const SETTINGS_VER = 2;
 
 const state = {
   screen: 'home', phase: 'idle', song: null, duration: 0,
@@ -2134,6 +2152,9 @@ function loadSettings() {
     if (!p || typeof p !== 'object') return;
     if (['mic', 'keyboard', 'demo'].indexOf(p.inputMode) >= 0) settings.inputMode = p.inputMode;
     if (typeof p.accVol === 'number') settings.accVol = clamp(p.accVol, 0, 1);
+    if (typeof p.micGain === 'number') settings.micGain = clamp(p.micGain, 0.5, 3);
+    // v2 마이그레이션: 예전 기본값(65~85%)으로 저장된 반주 볼륨은 새 기본값 100%로 올린다
+    if (!(p.settingsVer >= SETTINGS_VER) && typeof p.accVol === 'number' && p.accVol <= 0.85) settings.accVol = 1;
     if (typeof p.guideVol === 'number') settings.guideVol = clamp(p.guideVol, 0, 1);
     if (typeof p.guideOn === 'boolean') settings.guideOn = p.guideOn;
     if (typeof p.micMonitor === 'boolean') settings.micMonitor = p.micMonitor;
@@ -2145,7 +2166,7 @@ function loadSettings() {
   } catch (e) { /* ignore */ }
 }
 function saveSettings() {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ inputMode: settings.inputMode, accVol: settings.accVol, guideVol: settings.guideVol, guideOn: settings.guideOn, micMonitor: settings.micMonitor, echo: settings.echo, octaveIgnore: settings.octaveIgnore, echoAmt: settings.echoAmt, autoNext: settings.autoNext })); } catch (e) {}
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ settingsVer: SETTINGS_VER, inputMode: settings.inputMode, accVol: settings.accVol, micGain: settings.micGain, guideVol: settings.guideVol, guideOn: settings.guideOn, micMonitor: settings.micMonitor, echo: settings.echo, octaveIgnore: settings.octaveIgnore, echoAmt: settings.echoAmt, autoNext: settings.autoNext })); } catch (e) {}
 }
 
 /* ============================================================
@@ -2516,30 +2537,40 @@ function flashJudge(j, combo, quiet) {
 /* ============================================================
    INPUT (real mic / virtual keyboard / auto demo) + PITCH TRACKER
    ============================================================ */
-async function startMic() {
+async function startMic(quiet) {
   ensureAudio();
-  const fail = (msg) => { micReady = false; setMicStatus(); toast(msg, 4600); return false; };
+  const fail = (msg) => { micReady = false; setMicStatus(); if (!quiet) toast(msg, 4600); return false; };
   if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
     return fail('🎙 이 환경에서는 마이크를 켤 수 없어요. https://(예: Vercel) 또는 http://localhost에서 열거나, 가상 키보드·데모 모드로 체험해 보세요.');
   }
   try {
-    let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } });
-    } catch (e) {
-      if (e && (e.name === 'OverconstrainedError' || e.name === 'TypeError')) stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      else throw e;
+    let stream = null, lastErr = null;
+    // iOS Safari: echoCancellation/noiseSuppression 이 켜지면 음성처리 모드로 들어가 목소리가 깎이고 재생 볼륨이 덕킹됨
+    // → 모니터 OFF면 에코·노이즈 억제를 끄고 AGC만 사용. 모니터 ON일 때만 AEC를 켜서 하울링을 줄인다.
+    const candidates = [
+      { audio: { echoCancellation: !!settings.micMonitor, noiseSuppression: false, autoGainControl: true, channelCount: { ideal: 1 } } },
+      { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } },
+      { audio: true }
+    ];
+    for (let ci = 0; ci < candidates.length; ci++) {
+      try { stream = await navigator.mediaDevices.getUserMedia(candidates[ci]); lastErr = null; break; }
+      catch (e) {
+        lastErr = e;
+        const nm = (e && e.name) || '';
+        if (!(nm === 'OverconstrainedError' || nm === 'TypeError' || nm === 'NotSupportedError')) throw e;
+      }
     }
+    if (!stream) throw (lastErr || new Error('mic unavailable'));
     if (micStream) micStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
     if (micSource) { try { micSource.disconnect(); } catch (e) {} micSource = null; }
     if (!ctx || !micHP) { ensureAudio(); }
     micStream = stream;
     micSource = ctx.createMediaStreamSource(stream);
-    micSource.connect(micHP);
+    micSource.connect(micGainNode || micHP);
     micReady = true;
     setMicStatus();
     applyAudioSettings();
-    toast('🎙 마이크가 연결됐어요! 노래를 불러 보세요.');
+    if (!quiet) toast('🎙 마이크가 연결됐어요! 노래를 불러 보세요.');
     return true;
   } catch (err) {
     const name = (err && err.name) || '';
@@ -3060,13 +3091,19 @@ function unmountYouTube() {
 }
 function ytPlayFromStart() {
   if (!yt.player) return;
+  sendYT({ event: 'command', func: 'unMute', args: [] });
   sendYT({ event: 'command', func: 'seekTo', args: [0, true] });
   sendYT({ event: 'command', func: 'setVolume', args: [Math.round(settings.accVol * 100)] });
   setTimeout(() => { if (state.screen === 'sing' && state.phase === 'playing') sendYT({ event: 'command', func: 'playVideo', args: [] }); }, 140);
-  setTimeout(() => { if (state.screen === 'sing' && state.phase === 'playing' && yt.state !== 1) sendYT({ event: 'command', func: 'playVideo', args: [] }); }, 1300);
+  setTimeout(() => { if (state.screen === 'sing' && state.phase === 'playing') { sendYT({ event: 'command', func: 'setVolume', args: [Math.round(settings.accVol * 100)] }); } }, 400);
+  setTimeout(() => { if (state.screen === 'sing' && state.phase === 'playing') { syncYtVolume(); if (yt.state !== 1) sendYT({ event: 'command', func: 'playVideo', args: [] }); } }, 1300);
 }
 function syncYtVolume() {
-  if (yt.player) sendYT({ event: 'command', func: 'setVolume', args: [Math.round(settings.accVol * 100)] });
+  if (yt.player) {
+    const v = Math.round(clamp(settings.accVol, 0, 1) * 100);
+    sendYT({ event: 'command', func: 'unMute', args: [] });
+    sendYT({ event: 'command', func: 'setVolume', args: [v] });
+  }
 }
 function processYTMessage(data) {
   if (!data || typeof data !== 'object') return;
@@ -3075,6 +3112,8 @@ function processYTMessage(data) {
     yt.ready = true;
     ytPing();
     syncYtVolume();
+    setTimeout(syncYtVolume, 250);
+    setTimeout(syncYtVolume, 900);
   }
   if (data.event === 'onStateChange') handleYTState(typeof data.info === 'number' ? data.info : (data.info && data.info.playerState));
   if ((data.event === 'infoDelivery' || data.event === 'initialDelivery') && data.info) {
@@ -3609,6 +3648,7 @@ function syncSettingsUI() {
   if ($('#echoAmt')) { const evv = Math.round((settings.echoAmt != null ? settings.echoAmt : 0.4) * 100); $('#echoAmt').value = evv; if ($('#echoAmtVal')) $('#echoAmtVal').textContent = evv + '%'; }
   $('#accVol').value = Math.round(settings.accVol * 100);
   $('#accVolVal').textContent = Math.round(settings.accVol * 100) + '%';
+  if ($('#micGain')) { const mgv = Math.round((settings.micGain != null ? settings.micGain : 2.5) * 100); $('#micGain').value = mgv; if ($('#micGainVal')) $('#micGainVal').textContent = mgv + '%'; }
   $('#guideVol').value = Math.round(settings.guideVol * 100);
   $('#guideVolVal').textContent = Math.round(settings.guideVol * 100) + '%';
   $('#keyValue').textContent = kt.short;
@@ -4069,6 +4109,11 @@ function bindEvents() {
     settings.accVol = clamp(Number(ev.target.value) / 100, 0, 1);
     $('#accVolVal').textContent = Math.round(settings.accVol * 100) + '%';
     applyAudioSettings(); syncYtVolume(); saveSettings();
+  });
+  if ($('#micGain')) $('#micGain').addEventListener('input', ev => {
+    settings.micGain = clamp(Number(ev.target.value) / 100, 0.5, 3);
+    $('#micGainVal').textContent = Math.round(settings.micGain * 100) + '%';
+    applyAudioSettings(); saveSettings();
   });
   $('#guideVol').addEventListener('input', ev => {
     settings.guideVol = clamp(Number(ev.target.value) / 100, 0, 1);
@@ -4832,6 +4877,8 @@ function toggleSetting(name) {
     }
   } else if (k === 'monitor') {
     settings.micMonitor = !settings.micMonitor;
+    // 모니터 ON/OFF에 따라 echoCancellation 제약이 달라지므로 조용히 재연결한다
+    if (micReady && settings.inputMode === 'mic') { try { startMic(true); } catch (e) {} }
   } else if (k === 'echo') {
     settings.echo = !settings.echo;
   } else if (k === 'octave') {
@@ -5457,7 +5504,7 @@ window.__karaoke = {
   getLyricsOffset: () => getLyricsOffset(state.song), setLyricsOffset, nudgeLyricsOffset, resetLyricsOffset,
   toggleLyricsHidden, isLyricsHidden: () => lyricsHidden,
   estimatePresetDuration, pitchShiftBuffer, decodeAudio, ensureAudio, dbPut, dbDelete,
-  getAudioInfo: () => ({ hasCtx: !!ctx, ctxState: ctx ? ctx.state : 'none', ctxTime: ctx ? ctx.currentTime : 0, micReady, sampleRate: ctx ? ctx.sampleRate : 0 }),
+  getAudioInfo: () => ({ hasCtx: !!ctx, ctxState: ctx ? ctx.state : 'none', ctxTime: ctx ? ctx.currentTime : 0, micReady, sampleRate: ctx ? ctx.sampleRate : 0, accVol: settings.accVol, micGain: settings.micGain, micGainNode: micGainNode ? micGainNode.gain.value : null, musicBusGain: musicBus ? musicBus.gain.value : null, synthBusGain: synthBus ? synthBus.gain.value : null, masterGain: master ? master.gain.value : null }),
   live: () => ({
     phase: state.phase, screen: state.screen, songId: state.song ? state.song.id : null,
     t: (state.song && state.song.audioType === 'youtube' && !state.synthFallback) ? ytCurrentTime() : (ctx ? ctx.currentTime - state.startCtxTime : 0),
