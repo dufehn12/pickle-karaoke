@@ -3,639 +3,387 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07070f">
-<meta name="description" content="브라우저에서 바로 부르는 실시간 음정 트레이너 노래방 — 가이드 멜로디, 가사 싱크, 실시간 채점, 내 MR 곡 추가·저장 지원">
-<title>🎤 네온 노래방 — 실시간 음정 트레이너</title>
+<meta name="theme-color" content="#05060f">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="금영/유튜브 노래방 반주 검색 · 자동 싱크 가사(LRC) · 실시간 음정 트래커 · 자연스러운 보컬 채점 · 예약곡 큐 — 브라우저에서 바로 부르는 네온 노래방 2.0">
+<title>🎤 네온 노래방 2.0 — 금영 검색 · 싱크 가사 · 예약곡</title>
 <style>
 :root{
-  --bg:#07070f;
-  --panel:rgba(255,255,255,.045);
-  --panel-2:rgba(255,255,255,.07);
-  --line:rgba(255,255,255,.1);
+  --bg:#05060f;
+  --panel:rgba(255,255,255,.048);
+  --panel-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.09);
   --line-2:rgba(255,255,255,.16);
-  --txt:#f2f3ff;
-  --dim:rgba(226,230,255,.62);
-  --dimmer:rgba(226,230,255,.4);
+  --txt:#f3f4ff;
+  --dim:rgba(222,227,255,.66);
+  --dimmer:rgba(222,227,255,.42);
   --cyan:#5fe9ff;
   --pink:#ff5fd2;
   --violet:#8a6bff;
   --lime:#8bffb5;
   --amber:#ffdf66;
   --red:#ff5c7a;
-  --grad:linear-gradient(135deg,#ff4fd8 0%,#8a5cff 52%,#31e6ff 100%);
-  --grad-soft:linear-gradient(135deg,rgba(255,79,216,.22),rgba(49,230,255,.18));
-  --radius:22px;
-  --font:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic","Segoe UI",Roboto,sans-serif;
+  --radius:20px;
+  --font:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic","Segoe UI",Roboto,sans-serif;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 html{-webkit-text-size-adjust:100%}
 body{
-  font-family:var(--font);
-  color:var(--txt);
+  font-family:var(--font);color:var(--txt);line-height:1.45;overflow-x:hidden;
   background:
-    radial-gradient(1100px 520px at 10% -12%, rgba(88,44,180,.55) 0%, rgba(88,44,180,0) 62%),
-    radial-gradient(1000px 520px at 108% 4%, rgba(16,86,140,.5) 0%, rgba(16,86,140,0) 58%),
-    radial-gradient(800px 500px at 55% 110%, rgba(190,38,130,.24) 0%, rgba(190,38,130,0) 60%),
+    radial-gradient(900px 440px at 8% -10%,rgba(92,48,190,.5) 0%,rgba(92,48,190,0) 60%),
+    radial-gradient(860px 460px at 106% 2%,rgba(16,96,150,.46) 0%,rgba(16,96,150,0) 58%),
+    radial-gradient(700px 440px at 52% 112%,rgba(190,40,130,.2) 0%,rgba(190,40,130,0) 60%),
     var(--bg);
-  min-height:100vh;
-  min-height:100dvh;
-  line-height:1.45;
-  overflow-x:hidden;
+  min-height:100vh;min-height:100dvh;
   padding-bottom:env(safe-area-inset-bottom);
 }
-button{font-family:inherit}
-[hidden]{display:none !important}
-#app{
-  width:100%;
-  max-width:1120px;
-  margin:0 auto;
-  padding:14px clamp(12px,3vw,26px) 34px;
-}
+button{font-family:inherit;color:inherit}
+input,select,textarea{font-family:inherit}
+[hidden],.hidden{display:none !important}
+.hidden{display:none !important}
+#app{width:100%;max-width:1120px;margin:0 auto;padding:10px clamp(10px,2.6vw,22px) calc(30px + env(safe-area-inset-bottom))}
 
 /* ---------- top bar ---------- */
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 2px 10px}
-.brand{display:flex;align-items:center;gap:11px;min-width:0}
-.brand-badge{
-  width:44px;height:44px;flex:0 0 auto;border-radius:15px;
-  display:grid;place-items:center;font-size:22px;
-  background:var(--grad);
-  box-shadow:0 8px 26px rgba(255,79,216,.38), inset 0 1px 0 rgba(255,255,255,.45);
-}
-.brand-text h1{
-  margin:0;font-size:clamp(18px,2.4vw,22px);font-weight:900;letter-spacing:-.02em;line-height:1.15;
-  background:linear-gradient(90deg,#fff 0%,#ffd1f6 45%,#9feaff 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
-}
-.brand-text p{margin:1px 0 0;font-size:11px;letter-spacing:.06em;color:var(--dimmer);font-weight:600}
-.topbar-right{display:flex;align-items:center;gap:8px;flex:0 0 auto}
-.pill{
-  font-size:12px;font-weight:700;padding:7px 12px;border-radius:999px;
-  border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);white-space:nowrap;
-}
-.pill.ok{border-color:rgba(95,233,255,.55);background:rgba(95,233,255,.12);color:#b8f4ff;box-shadow:0 0 18px rgba(95,233,255,.18)}
-.icon-btn{
-  width:40px;height:40px;border-radius:50%;border:1px solid var(--line-2);
-  background:rgba(255,255,255,.06);color:var(--txt);font-size:17px;font-weight:800;cursor:pointer;
-  display:grid;place-items:center;transition:transform .12s, background .15s;flex:0 0 auto;
-}
-.icon-btn:hover{background:rgba(255,255,255,.12)}
-.icon-btn:active{transform:scale(.94)}
-.icon-btn.help{font-size:16px;background:var(--grad-soft);border-color:rgba(255,255,255,.22)}
-.secure-note{
-  margin:2px 0 14px;font-size:12px;line-height:1.55;color:var(--dim);
-  background:rgba(255,255,255,.038);border:1px dashed rgba(255,255,255,.14);
-  border-radius:12px;padding:8px 13px;
-}
-.secure-note code, .help-box code{
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.94em;
-  background:rgba(95,233,255,.13);color:#a8f1ff;padding:1px 5px;border-radius:5px;font-weight:700;
-}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 8px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.brand-badge{width:40px;height:40px;flex:0 0 auto;border-radius:13px;display:grid;place-items:center;font-size:20px;
+  background:linear-gradient(135deg,#ff4fd8 0%,#8a5cff 52%,#31e6ff 100%);
+  box-shadow:0 8px 22px rgba(255,79,216,.32),inset 0 1px 0 rgba(255,255,255,.45)}
+.brand-text h1{margin:0;font-size:clamp(17px,2.4vw,21px);font-weight:900;letter-spacing:-.02em;line-height:1.12;
+  background:linear-gradient(90deg,#fff 0%,#ffd1f6 45%,#9feaff 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.brand-text p{margin:1px 0 0;font-size:10.5px;letter-spacing:.06em;color:var(--dimmer);font-weight:700}
+.topbar-right{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.pill{font-size:11.5px;font-weight:800;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--dim);white-space:nowrap}
+.pill.ok{border-color:rgba(95,233,255,.5);color:var(--cyan);box-shadow:0 0 14px rgba(95,233,255,.2)}
+.icon-btn{width:42px;height:42px;border-radius:14px;border:1px solid var(--line-2);background:rgba(255,255,255,.06);font-weight:900;font-size:17px;display:grid;place-items:center;cursor:pointer}
+.icon-btn.help{border-radius:50%;border-color:rgba(95,233,255,.5);color:var(--cyan);box-shadow:0 0 12px rgba(95,233,255,.18)}
+.secure-note{font-size:11px;color:var(--dimmer);background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px;padding:7px 10px;margin:0 0 8px}
+.secure-note code{background:rgba(255,255,255,.08);padding:0 4px;border-radius:4px}
 
-/* ---------- screens ---------- */
 .screen{display:none}
-.screen.active{display:block;animation:screenIn .32s ease-out both}
-@keyframes screenIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.screen.active{display:block}
 
-/* ---------- panels ---------- */
-.panel{
-  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-  padding:16px 18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  box-shadow:0 18px 44px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.06);
-}
-.panel-title{font-size:13px;font-weight:800;color:#dfe3ff;letter-spacing:.02em;margin-bottom:12px}
+/* ---------- home ---------- */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 13px}
+.panel-title{font-size:13px;font-weight:900;color:var(--dim);letter-spacing:.02em;margin-bottom:8px}
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.set-item{min-width:0}
+.set-item.wide{grid-column:1/-1}
+.set-label{font-size:11.5px;font-weight:800;color:var(--dim);margin-bottom:5px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.set-label-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}
+.set-label-row .set-label{margin-bottom:0}
+.set-label .val{color:var(--cyan);font-variant-numeric:tabular-nums}
+.mini-hint-inline{color:var(--dimmer);font-weight:600}
+.set-hint{font-size:10.5px;color:var(--dimmer);line-height:1.45;margin-top:4px}
+.segmented{display:flex;gap:4px;background:rgba(255,255,255,.045);border:1px solid var(--line);padding:4px;border-radius:14px}
+.segmented button{flex:1;min-height:42px;border-radius:11px;border:none;background:transparent;color:var(--dim);font-weight:800;font-size:12px;padding:4px 6px;cursor:pointer}
+.segmented button.on{background:linear-gradient(135deg,rgba(255,79,216,.9),rgba(122,92,255,.9));color:#fff;box-shadow:0 4px 16px rgba(255,79,216,.28)}
+.mic-row{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:11.5px;color:var(--dim)}
+.mic-dot{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);flex:none}
+.mic-dot.on{background:var(--lime);box-shadow:0 0 10px var(--lime)}
+.mini-btn{margin-left:auto;min-height:36px;padding:4px 12px;border-radius:10px;border:1px solid var(--line-2);background:rgba(255,255,255,.06);font-weight:800;font-size:11.5px;cursor:pointer}
+.mini-btn.danger{border-color:rgba(255,92,122,.5);color:var(--red)}
+.key-ctrl{display:flex;align-items:center;gap:8px}
+.round-btn{width:42px;height:42px;border-radius:50%;border:1px solid var(--line-2);background:rgba(255,255,255,.06);font-size:20px;font-weight:900;cursor:pointer}
+.key-value,.key-label{flex:1;text-align:center;font-weight:900;font-size:14px;color:var(--cyan)}
+input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
+.toggle-btn{min-height:36px;padding:4px 10px;border-radius:10px;border:1px solid var(--line-2);background:rgba(255,255,255,.06);font-weight:800;font-size:11px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap}
+.toggle-btn.on{border-color:rgba(95,233,255,.55);color:var(--cyan);box-shadow:0 0 12px rgba(95,233,255,.2)}
+.toggle-btn b{font-size:10px;opacity:.85}
+.toggle-btn.is-disabled{opacity:.42}
 
-/* ---------- settings ---------- */
-.settings-panel{margin-bottom:18px}
-.set-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:14px 20px}
-.set-item{min-width:0;display:flex;flex-direction:column;gap:8px}
-.set-item.wide{grid-column:1 / -1}
-.set-label{font-size:12px;font-weight:700;color:var(--dim);letter-spacing:.02em;display:flex;align-items:center;gap:6px}
-.set-label-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.mini-hint-inline{font-weight:600;color:var(--dimmer);font-size:11px}
-.val{color:#fff;font-weight:800;font-size:11.5px;background:rgba(255,255,255,.08);padding:1px 7px;border-radius:999px;margin-left:auto}
-.set-hint{font-size:11.5px;color:var(--dimmer);line-height:1.5}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 2px 8px}
+.section-head h2{margin:0;font-size:16px;font-weight:900}
+.section-head-actions{display:flex;align-items:center;gap:8px}
+.section-head span{font-size:11.5px;color:var(--dim)}
+.search-btn-sm{min-height:38px;padding:5px 12px;border-radius:12px;border:1px solid rgba(255,95,210,.5);background:rgba(255,95,210,.12);color:#ffd1f3;font-weight:800;font-size:12px;cursor:pointer}
 
-.segmented{display:flex;gap:6px;background:rgba(0,0,0,.3);border:1px solid var(--line);border-radius:14px;padding:4px}
-.segmented button{
-  flex:1 1 0;min-width:0;border:0;background:transparent;color:var(--dim);
-  font-size:12.5px;font-weight:700;padding:9px 6px;border-radius:10px;cursor:pointer;white-space:nowrap;
-  transition:background .15s, color .15s, box-shadow .15s;
-}
-.segmented button:hover{color:#fff;background:rgba(255,255,255,.06)}
-.segmented button.on{background:var(--grad);color:#fff;box-shadow:0 6px 18px rgba(255,79,216,.32)}
-.mic-row{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);flex-wrap:wrap}
-.mic-dot{width:8px;height:8px;border-radius:50%;background:#6b7088;flex:0 0 auto}
-.mic-dot.on{background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
-.mini-btn{
-  margin-left:auto;border:1px solid var(--line-2);background:rgba(255,255,255,.07);color:#fff;
-  font-size:11.5px;font-weight:700;padding:5px 11px;border-radius:999px;cursor:pointer;
-}
-.mini-btn:hover{background:rgba(255,255,255,.14)}
-.mini-btn.danger{border-color:rgba(255,92,122,.5);color:#ffb4c2}
+/* ---------- queue ---------- */
+.queue-panel{margin:0 0 10px;padding:9px 11px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.queue-head{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:900}
+.queue-head .qcount{color:var(--cyan);font-weight:800}
+.auto-next{margin-left:auto;display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--dim)}
+.auto-next input{width:18px;height:18px;accent-color:var(--cyan)}
+.queue-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;min-width:0}
+.queue-empty{font-size:11.5px;color:var(--dimmer);padding:2px 1px}
+.queue-item{display:flex;align-items:center;gap:5px;padding:4px 5px 4px 9px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:12px;max-width:100%;min-width:0}
+.queue-item.first{border-color:rgba(95,233,255,.45);background:rgba(95,233,255,.09)}
+.queue-item .qi-idx{font-size:10px;font-weight:900;color:var(--cyan);flex:none}
+.queue-item .qi-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;font-weight:700}
+.qi-btn{min-width:28px;min-height:28px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-weight:900;font-size:11px;padding:0 5px;cursor:pointer;flex:none}
+.qi-btn.rm{color:var(--dim)}
 
-.key-ctrl{display:flex;align-items:center;gap:10px}
-.round-btn{
-  width:38px;height:38px;border-radius:50%;border:1px solid var(--line-2);
-  background:rgba(255,255,255,.07);color:#fff;font-size:19px;font-weight:800;cursor:pointer;
-  display:grid;place-items:center;transition:transform .1s, background .15s;
-}
-.round-btn:hover{background:rgba(255,255,255,.15)}
-.round-btn:active{transform:scale(.92)}
-.key-value{font-size:15px;font-weight:900;min-width:74px;text-align:center;color:#fff;letter-spacing:.01em}
-
-input[type=range]{
-  -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;outline:none;margin:6px 0;
-  background:linear-gradient(90deg, rgba(95,233,255,.55), rgba(255,95,210,.55));cursor:pointer;
-}
-input[type=range]::-webkit-slider-thumb{
-  -webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;
-  background:#fff;border:3px solid #ff5fd2;box-shadow:0 2px 10px rgba(255,95,210,.55);cursor:pointer;
-}
-input[type=range]::-moz-range-thumb{
-  width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #ff5fd2;box-shadow:0 2px 10px rgba(255,95,210,.55);cursor:pointer;
-}
-.toggle-btn{
-  border:1px solid var(--line-2);background:rgba(255,255,255,.05);color:var(--dim);
-  font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;cursor:pointer;white-space:nowrap;
-  display:inline-flex;align-items:center;gap:6px;transition:all .15s;
-}
-.toggle-btn b{font-size:11px;color:#8f97b3;letter-spacing:.04em}
-.toggle-btn.on{border-color:rgba(95,233,255,.6);background:rgba(95,233,255,.13);color:#dffbff;box-shadow:0 0 14px rgba(95,233,255,.16)}
-.toggle-btn.on b{color:var(--cyan)}
-.toggle-btn:hover{background:rgba(255,255,255,.1)}
-.toggle-btn.is-disabled{opacity:.38;pointer-events:none}
-
-/* ---------- song grid ---------- */
-.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 4px 12px;flex-wrap:wrap}
-.section-head h2{margin:0;font-size:17px;font-weight:900;letter-spacing:-.01em}
-.section-head span{font-size:12px;color:var(--dimmer);font-weight:600}
-.song-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:18px}
-.song-card{
-  position:relative;display:flex;flex-direction:column;overflow:hidden;cursor:pointer;min-width:0;
-  border:1px solid var(--line);border-radius:var(--radius);background:rgba(255,255,255,.045);color:var(--txt);
-  transition:transform .16s ease, border-color .16s ease, box-shadow .16s ease;
-}
-.song-card:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.28);box-shadow:0 20px 44px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.05)}
-.song-card:active{transform:translateY(-1px) scale(.995)}
-.song-card:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-.song-cover{
-  position:relative;height:98px;flex:0 0 auto;overflow:hidden;
-  background:linear-gradient(135deg, var(--g1) 0%, var(--g2) 100%);
-  display:flex;align-items:center;justify-content:center;
-}
-.song-cover::before{
-  content:"";position:absolute;inset:0;
-  background:radial-gradient(circle at 22% 25%, rgba(255,255,255,.35) 0%, rgba(255,255,255,0) 42%),
-             radial-gradient(circle at 85% 95%, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 55%);
-}
-.song-cover::after{
-  content:"";position:absolute;inset:0;opacity:.5;
-  background-image:radial-gradient(rgba(255,255,255,.55) 1px, transparent 1.4px);
-  background-size:22px 22px;background-position:6px 8px;
-  -webkit-mask-image:linear-gradient(120deg, rgba(0,0,0,.85), transparent 72%);
-  mask-image:linear-gradient(120deg, rgba(0,0,0,.85), transparent 72%);
-}
-.song-emoji{position:relative;z-index:1;font-size:44px;filter:drop-shadow(0 6px 14px rgba(0,0,0,.4));transform:translateY(-2px)}
-.song-style-tag{
-  position:absolute;z-index:2;right:10px;top:10px;font-size:10.5px;font-weight:800;letter-spacing:.04em;
-  padding:4px 9px;border-radius:999px;background:rgba(6,6,20,.55);border:1px solid rgba(255,255,255,.25);color:#fff;
-  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-}
-.song-badge{
-  position:absolute;left:10px;top:10px;z-index:3;font-size:10px;font-weight:800;letter-spacing:.05em;
-  padding:3px 8px;border-radius:999px;background:rgba(7,7,20,.68);border:1px solid rgba(255,255,255,.2);color:#d7dcff;
-  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-}
-.song-badge.builtin{color:#ffe589;border-color:rgba(255,223,102,.45)}
-.song-badge.mine{color:#a8f1ff;border-color:rgba(95,233,255,.5)}
-.song-body{padding:13px 15px 14px;display:flex;flex-direction:column;gap:5px;flex:1}
-.song-body h3{margin:0;font-size:16.5px;font-weight:900;letter-spacing:-.01em;line-height:1.25;word-break:break-all}
-.song-meta{font-size:11.5px;color:var(--dimmer);font-weight:600;letter-spacing:.01em}
-.song-desc{margin:2px 0 0;font-size:12.5px;color:var(--dim);line-height:1.5}
-.song-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px}
-.song-range{font-size:11px;color:#a9b2e8;font-weight:700;background:rgba(138,107,255,.16);border:1px solid rgba(138,107,255,.32);padding:3px 8px;border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.song-go{font-size:12.5px;font-weight:800;color:#fff;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:0 0 auto}
-.song-card.mine .song-foot{padding-right:38px}
-.song-del{
-  position:absolute;right:10px;bottom:10px;z-index:4;width:32px;height:32px;border-radius:50%;
-  border:1px solid rgba(255,255,255,.18);background:rgba(8,8,22,.6);color:#ffb4c2;font-size:13px;cursor:pointer;
-  display:grid;place-items:center;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:all .15s;
-}
-.song-del:hover{background:rgba(255,92,122,.28);border-color:rgba(255,92,122,.65);transform:scale(1.06)}
-
-/* add card */
-.add-card{border:1.5px dashed rgba(255,255,255,.3);background:rgba(95,233,255,.035)}
-.add-card:hover{border-color:var(--cyan);background:rgba(95,233,255,.075);box-shadow:0 18px 40px rgba(0,0,0,.35), 0 0 34px rgba(95,233,255,.16)}
-.add-card .song-cover{background:linear-gradient(135deg, rgba(95,233,255,.22), rgba(255,95,210,.22))}
-.add-card .song-cover::after{opacity:.28}
-.song-plus{
-  position:relative;z-index:1;width:54px;height:54px;border-radius:50%;border:1px solid rgba(255,255,255,.4);
-  background:rgba(7,7,22,.38);display:grid;place-items:center;font-size:32px;font-weight:300;line-height:1;color:#fff;
-  box-shadow:0 8px 22px rgba(0,0,0,.35);
-}
-
-/* ---------- buttons ---------- */
-.btn{
-  border:0;border-radius:14px;font-weight:800;cursor:pointer;letter-spacing:.01em;
-  transition:transform .12s ease, box-shadow .15s ease, opacity .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px;
-}
-.btn:active{transform:scale(.97)}
-.btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-.btn:disabled{opacity:.4;cursor:not-allowed}
-.btn-primary{
-  background:var(--grad);color:#fff;
-  box-shadow:0 10px 26px rgba(255,79,216,.36), inset 0 1px 0 rgba(255,255,255,.35);
-}
-.btn-primary:hover:not(:disabled){box-shadow:0 14px 34px rgba(255,79,216,.5), inset 0 1px 0 rgba(255,255,255,.35);transform:translateY(-1px)}
-.btn-ghost{background:rgba(255,255,255,.07);color:#e9ebff;border:1px solid var(--line-2)}
-.btn-ghost:hover{background:rgba(255,255,255,.13)}
-.btn-danger{
-  background:linear-gradient(135deg,#ff4d6d 0%,#ff7a45 100%);color:#fff;
-  box-shadow:0 10px 26px rgba(255,77,109,.35), inset 0 1px 0 rgba(255,255,255,.3);
-}
-.btn-md{padding:10px 16px;font-size:14px;border-radius:13px}
-.btn-lg{padding:13px 22px;font-size:15px;border-radius:15px}
-.btn-xl{padding:16px 32px;font-size:18px;border-radius:18px}
+/* ---------- song list ---------- */
+.song-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:9px}
+.song-card{position:relative;display:flex;gap:10px;padding:9px;border-radius:18px;background:var(--panel);border:1px solid var(--line);cursor:pointer;min-width:0;transition:border-color .15s,transform .12s}
+.song-card:active{transform:scale(.99)}
+.song-card:hover{border-color:var(--line-2)}
+.song-cover{position:relative;width:78px;height:78px;flex:0 0 78px;border-radius:13px;overflow:hidden;display:grid;place-items:center;
+  background:linear-gradient(150deg,var(--g1,#2450a8),var(--g2,#0c1a3e))}
+.song-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.82}
+.song-emoji{position:relative;font-size:28px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+.song-body{flex:1;min-width:0;display:flex;flex-direction:column}
+.song-card h3{margin:0;font-size:14.5px;font-weight:900;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:26px}
+.song-meta{font-size:10.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-desc{margin:3px 0 0;font-size:10.5px;color:var(--dimmer);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-foot{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:5px}
+.song-range{font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.song-queue{flex:none;min-height:30px;padding:2px 8px;border-radius:9px;border:1px solid var(--line-2);background:rgba(255,255,255,.06);font-size:10.5px;font-weight:800;color:var(--dim);cursor:pointer;white-space:nowrap}
+.song-queue.on{border-color:rgba(95,233,255,.6);color:var(--cyan);background:rgba(95,233,255,.12)}
+.song-go{flex:none;font-size:11px;font-weight:900;color:#ffd1f3}
+.song-badge{position:absolute;left:7px;top:7px;font-size:8.5px;font-weight:900;padding:2px 6px;border-radius:99px;background:rgba(5,6,16,.72);border:1px solid var(--line);color:#fff;letter-spacing:.02em;z-index:1}
+.song-badge.builtin{border-color:rgba(139,255,181,.5);color:var(--lime)}
+.song-badge.ky{background:rgba(5,6,16,.78);border-color:rgba(95,233,255,.5);color:var(--cyan);left:auto;right:32px}
+.song-del{position:absolute;right:5px;top:5px;width:28px;height:28px;border-radius:50%;border:none;background:rgba(255,255,255,.07);color:var(--dim);font-size:12px;cursor:pointer;z-index:2}
+.song-cover .song-emoji{font-size:26px}
+.song-card.add-card{background:linear-gradient(150deg,rgba(255,79,216,.12),rgba(95,233,255,.07));border-style:dashed}
+.song-plus{font-size:26px;font-weight:900;color:#fff}
 
 /* ---------- sing screen ---------- */
-.sing-top{display:flex;align-items:center;gap:12px;margin-bottom:10px;flex-wrap:wrap}
-.sing-title{min-width:0;flex:1 1 160px}
-.sing-title h2{margin:0;font-size:clamp(17px,2.4vw,22px);font-weight:900;letter-spacing:-.015em;line-height:1.2;word-break:break-all}
-.sing-title p{margin:1px 0 0;font-size:12px;color:var(--dim);font-weight:600}
-.sing-stats{display:flex;gap:8px;align-items:stretch}
-.stat-chip{
-  min-width:74px;padding:6px 12px 7px;border-radius:14px;background:rgba(255,255,255,.055);border:1px solid var(--line);
-  display:flex;flex-direction:column;align-items:flex-start;line-height:1.15;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-}
-.stat-chip span{font-size:10px;font-weight:700;color:var(--dimmer);letter-spacing:.06em}
-.stat-chip b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.stat-chip small{font-size:10px;color:var(--dimmer);font-weight:600;margin-top:1px}
-.stat-chip.score b{background:linear-gradient(90deg,#fff,#ffb6ef 55%,#8eeeff);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
-.stat-chip.combo b{color:var(--amber)}
-.stat-chip.note b{color:var(--cyan)}
+.sing-top{display:flex;align-items:center;gap:8px}
+.sing-title{flex:1;min-width:0}
+.sing-title h2{margin:0;font-size:clamp(15px,3.4vw,19px);font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sing-title p{margin:1px 0 0;font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sing-stats{display:flex;gap:5px;flex:none}
+.stat-chip{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:52px;padding:4px 7px;border-radius:13px;background:rgba(255,255,255,.055);border:1px solid var(--line);line-height:1.1}
+.stat-chip span{font-size:8.5px;color:var(--dimmer);font-weight:800;letter-spacing:.03em}
+.stat-chip b{font-size:17px;font-weight:900}
+.stat-chip small{font-size:8px;color:var(--dimmer)}
+.stat-chip.score b{color:var(--amber)}
+.stat-chip.combo b{color:var(--cyan)}
+.stat-chip.note b{color:var(--pink);font-size:15px}
+.queue-chip{flex:none;min-height:44px;padding:4px 10px;border-radius:13px;border:1px solid rgba(95,233,255,.45);background:rgba(95,233,255,.08);color:var(--cyan);font-weight:800;font-size:11px;cursor:pointer;white-space:nowrap}
+.queue-chip.on{background:rgba(95,233,255,.2)}
+.progress-row{display:flex;align-items:center;gap:8px;margin:8px 0 2px}
+.progress-track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.progress-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#ff4fd8,#8a5cff,#31e6ff);transition:width .2s linear}
+.time-label{font-size:10.5px;color:var(--dim);font-variant-numeric:tabular-nums;flex:none}
 
-.progress-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
-.progress-track{flex:1;height:6px;border-radius:999px;background:rgba(255,255,255,.09);overflow:hidden}
-.progress-fill{height:100%;width:0%;border-radius:999px;background:var(--grad);box-shadow:0 0 12px rgba(255,95,210,.5);transition:width .08s linear}
-.time-label{font-size:11.5px;font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sing-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:8px}
+.stage-col{min-width:0}
+.side-col{min-width:0}
+.yt-wrap{display:none;margin-top:2px}
+.yt-wrap.show{display:block}
+.yt-head{display:flex;align-items:center;gap:6px;font-size:10.5px;color:var(--dim);margin-bottom:4px}
+.yt-tip{color:var(--dimmer);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yt-frame-box{width:100%;max-width:620px;margin:0 auto;height:clamp(132px,23vh,250px);border-radius:16px;overflow:hidden;background:#000;border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.yt-holder{width:100%;height:100%}
+.yt-holder iframe{display:block;width:100%;height:100%;border:0}
 
-.canvas-wrap{
-  position:relative;border-radius:var(--radius);overflow:hidden;
-  border:1px solid rgba(255,255,255,.13);
-  height:clamp(230px, 37vh, 370px);
-  background:#0a0b20;
-  box-shadow:0 24px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.08);
-}
+.canvas-wrap{position:relative;height:clamp(150px,22vh,220px);margin-top:8px;border-radius:18px;overflow:hidden;background:#080a1a;border:1px solid var(--line);box-shadow:0 0 0 1px rgba(138,107,255,.16),0 14px 34px rgba(0,0,0,.35)}
 #pitchCanvas{display:block;width:100%;height:100%}
-.canvas-tags{position:absolute;left:10px;top:10px;display:flex;gap:6px;pointer-events:none;z-index:2}
-.tag{
-  font-size:10.5px;font-weight:800;letter-spacing:.03em;padding:4px 9px;border-radius:999px;
-  background:rgba(6,6,22,.6);border:1px solid rgba(255,255,255,.18);color:#dfe6ff;
-  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
-}
-.tag-mode{color:#a8f1ff;border-color:rgba(95,233,255,.4)}
-.judge-flash{
-  position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);
-  font-size:clamp(30px,5.4vw,52px);font-weight:900;font-style:italic;letter-spacing:.02em;
-  opacity:0;pointer-events:none;z-index:3;white-space:nowrap;
-}
-.judge-flash.show{animation:judgePop .62s cubic-bezier(.2,.9,.3,1) both}
-.judge-flash.perfect{color:#b6ffcb;text-shadow:0 0 22px rgba(125,255,168,.9),0 0 50px rgba(95,233,255,.6),0 2px 0 rgba(0,0,0,.4)}
-.judge-flash.good{color:#ffe589;text-shadow:0 0 22px rgba(255,223,102,.85),0 0 46px rgba(255,154,92,.5),0 2px 0 rgba(0,0,0,.4)}
-.judge-flash.miss{color:#ff8ba0;text-shadow:0 0 18px rgba(255,92,122,.7),0 2px 0 rgba(0,0,0,.4);font-size:clamp(24px,4vw,38px)}
-@keyframes judgePop{
-  0%{opacity:0;transform:translate(-50%,-25%) scale(.55) rotate(-4deg)}
-  22%{opacity:1;transform:translate(-50%,-50%) scale(1.14) rotate(0)}
-  68%{opacity:1;transform:translate(-50%,-58%) scale(1)}
-  100%{opacity:0;transform:translate(-50%,-92%) scale(.94)}
-}
-.combo-pop{
-  position:absolute;right:14px;top:38%;font-size:clamp(15px,2.2vw,20px);font-weight:900;color:var(--amber);
-  text-shadow:0 0 18px rgba(255,223,102,.75);opacity:0;pointer-events:none;z-index:3;white-space:nowrap;
-}
-.combo-pop.show{animation:comboPop .7s ease-out both}
-@keyframes comboPop{
-  0%{opacity:0;transform:scale(.7) translateY(8px)}
-  20%{opacity:1;transform:scale(1.08) translateY(0)}
-  75%{opacity:1;transform:scale(1)}
-  100%{opacity:0;transform:scale(1) translateY(-8px)}
-}
-.countdown{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(1);
-  font-size:clamp(64px,11vw,104px);font-weight:900;color:#fff;opacity:0;pointer-events:none;z-index:2;
-  text-shadow:0 0 34px rgba(95,233,255,.85),0 0 80px rgba(255,95,210,.55);font-variant-numeric:tabular-nums;
-}
-.countdown.show{opacity:.95;animation:cdPulse 0.55s ease-in-out infinite alternate}
-@keyframes cdPulse{from{transform:translate(-50%,-50%) scale(.94)}to{transform:translate(-50%,-50%) scale(1.06)}}
+.canvas-tags{position:absolute;left:8px;top:7px;display:flex;gap:5px;flex-wrap:wrap;pointer-events:none;max-width:calc(100% - 16px)}
+.tag{font-size:9.5px;font-weight:900;padding:3px 8px;border-radius:99px;background:rgba(5,6,16,.62);border:1px solid var(--line-2);color:var(--dim);backdrop-filter:blur(4px);white-space:nowrap}
+.tag-mode{color:var(--cyan)}
+.tag-key{color:var(--amber)}
+.tag-guide{color:var(--lime)}
+.judge-flash{position:absolute;left:50%;top:24%;transform:translate(-50%,0) scale(.7);font-size:clamp(24px,6vw,36px);font-weight:900;letter-spacing:.04em;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;text-shadow:0 2px 18px rgba(0,0,0,.8)}
+.judge-flash.show{opacity:1;transform:translate(-50%,0) scale(1)}
+.judge-flash.perfect{color:var(--lime)}
+.judge-flash.good{color:var(--amber)}
+.judge-flash.miss{color:var(--red)}
+.combo-pop{position:absolute;right:10px;top:32%;font-size:clamp(13px,3.2vw,17px);font-weight:900;color:var(--cyan);opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.8)}
+.combo-pop.show{opacity:1;transform:translateY(0)}
+.countdown{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:clamp(36px,9vw,58px);font-weight:900;color:var(--amber);opacity:0;pointer-events:none;text-shadow:0 0 24px rgba(255,223,102,.5)}
+.countdown.show{opacity:.95}
+.yt-waiting{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);max-width:86%;text-align:center;font-size:11.5px;font-weight:700;background:rgba(5,6,16,.82);border:1px solid var(--line-2);padding:6px 12px;border-radius:12px;white-space:pre-line}
+.ready-overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px;text-align:center;background:rgba(6,8,20,.78);backdrop-filter:blur(3px);z-index:3}
+.ready-kicker{font-size:10.5px;font-weight:900;color:var(--cyan);letter-spacing:.04em}
+.ready-overlay h3{margin:0;font-size:clamp(17px,4vw,22px);font-weight:900}
+.ready-meta{margin:0;font-size:10.5px;color:var(--dim)}
+.ready-hint{margin:2px 0 4px;font-size:10.5px;color:var(--dim);max-width:92%;line-height:1.4}
+.ready-small{margin:0;font-size:9.5px;color:var(--dimmer)}
 
-.ready-overlay{
-  position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:7px;padding:14px 18px;text-align:center;
-  background:rgba(7,7,22,.72);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
-}
-.ready-overlay.hidden{display:none}
-.ready-kicker{font-size:11.5px;font-weight:800;letter-spacing:.1em;color:#a8f1ff}
-.ready-overlay h3{margin:0;font-size:clamp(22px,3.4vw,32px);font-weight:900;letter-spacing:-.02em;max-width:92%;line-height:1.2;word-break:break-all}
-.ready-meta{margin:0;font-size:12.5px;color:var(--dim);font-weight:600}
-.ready-hint{margin:4px auto 8px;font-size:12.5px;color:#cfd4ff;line-height:1.5;max-width:480px}
-.ready-small{margin:2px 0 0;font-size:11px;color:var(--dimmer)}
+.pitch-readout{display:flex;gap:5px;margin-top:6px}
+.pr-item{flex:1;min-width:0;padding:4px 4px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line);text-align:center;line-height:1.15}
+.pr-item span{display:block;font-size:8.5px;color:var(--dimmer);font-weight:800}
+.pr-item b{display:block;font-size:13px;font-weight:900;white-space:nowrap}
+.pr-item b.ok{color:var(--lime)}
+.pr-item b.mid{color:var(--amber)}
+.pr-item b.off{color:var(--red)}
+.vol{height:8px;margin:6px 2px 4px;border-radius:99px;background:rgba(255,255,255,.09);overflow:hidden}
+.vol i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--cyan),var(--lime),var(--amber));transition:width .08s linear}
 
-/* ---------- lyrics ---------- */
-.lyrics-panel{margin-top:12px;text-align:center;min-height:118px;padding:4px 6px 0}
-.lyrics-cur{
-  font-size:clamp(23px,4.4vw,40px);font-weight:900;letter-spacing:-.015em;line-height:1.32;
-  word-break:keep-all;overflow-wrap:anywhere;min-height:1.35em;
-  filter:drop-shadow(0 2px 14px rgba(120,80,255,.35));
-}
-.lyrics-cur.line-pop{animation:lineIn .36s ease-out both}
-@keyframes lineIn{from{opacity:.15;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
-.syl{
-  background-image:linear-gradient(90deg, #7ff0ff 0%, #ff86dd calc(var(--p, 0) * 100%), rgba(233,236,255,.34) calc(var(--p, 0) * 100%));
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
-  padding:0 .5px;
-}
-.inst-note{
-  display:inline-block;font-size:.6em;font-weight:800;letter-spacing:.1em;color:var(--dim);
-  animation:floatNote 1.7s ease-in-out infinite;
-}
-@keyframes floatNote{0%,100%{transform:translateY(0);opacity:.72}50%{transform:translateY(-4px);opacity:1}}
-.lyrics-next{margin-top:8px;font-size:clamp(13px,1.9vw,16px);font-weight:700;color:var(--dimmer);min-height:1.5em;word-break:keep-all}
-.nx-tag{
-  display:inline-block;font-size:10px;font-weight:800;letter-spacing:.06em;color:#a8b0e0;
-  border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:2px 8px;margin-right:8px;vertical-align:2px;
-  background:rgba(255,255,255,.04);
-}
+/* ---------- lyrics (KTV style) ---------- */
+.lyrics-panel{margin-top:7px;padding:9px 10px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.02));border:1px solid var(--line);text-align:center;min-height:128px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .lyrics-panel.lyrics-hidden{display:none}
-/* ---------- lyric sync tools ---------- */
-.lyric-tools{
-  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;
-  margin:8px auto 0;max-width:680px;
-}
-.lyric-tools-label{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--dimmer);margin-right:2px}
-.lyric-btn{
-  font-size:12px;font-weight:800;line-height:1;color:var(--txt);white-space:nowrap;
-  padding:7px 11px;border-radius:999px;border:1px solid var(--line-2);background:rgba(255,255,255,.06);cursor:pointer;
-}
-.lyric-btn:hover{background:rgba(255,255,255,.12)}
-.lyric-btn:active{transform:translateY(1px)}
-.lyric-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-.lyric-offset{
-  min-width:58px;text-align:center;font-size:12.5px;font-weight:900;color:var(--cyan);
-  font-variant-numeric:tabular-nums;letter-spacing:.01em;
-}
-.lyric-tools-sep{width:1px;height:16px;background:var(--line);margin:0 2px}
-.lyric-toggle[aria-pressed="true"]{background:var(--grad-soft);border-color:var(--cyan);color:#fff}
+.lyrics-stack{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.ly-prev{font-size:12px;color:rgba(200,210,255,.3);line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.2em}
+.ly-cur{font-size:clamp(20px,5vw,27px);font-weight:900;line-height:1.36;letter-spacing:-.01em;word-break:keep-all;min-height:1.42em;max-width:100%}
+.ly-cur.line-pop{animation:lyricIn .24s ease-out}
+.ly-cur .ch{color:rgba(226,230,255,.4);transition:color .1s}
+.ly-cur .ch.on{background:linear-gradient(90deg,#fff6c9 0%,#fff6c9 calc(var(--p,0)*100%),rgba(226,230,255,.42) calc(var(--p,0)*100%),rgba(226,230,255,.42) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 10px rgba(255,223,102,.35))}
+.ly-next{font-size:clamp(13.5px,3.4vw,16.5px);font-weight:800;color:rgba(200,210,255,.62);line-height:1.3;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.25em}
+.ly-next2{font-size:11.5px;color:rgba(200,210,255,.32);line-height:1.25;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1.15em}
+.inst-note{color:var(--dim);font-weight:800;font-size:clamp(15px,3.6vw,19px)}
+@keyframes lyricIn{from{opacity:.3;transform:translateY(7px) scale(.985)}to{opacity:1;transform:none}}
 
-/* ---------- piano ---------- */
-.piano-wrap{display:none;margin-top:14px}
+.lyric-tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:5px;margin-top:6px}
+.lyric-tools-label{font-size:10px;color:var(--dimmer);font-weight:800}
+.lyric-btn{min-height:38px;padding:4px 10px;border-radius:11px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--txt);font-weight:800;font-size:12px;cursor:pointer}
+.lyric-btn:active{transform:scale(.97)}
+.lyric-offset{font-size:12px;font-weight:900;color:var(--cyan);min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+.lyric-toggle[aria-pressed="true"]{border-color:rgba(255,95,210,.55);color:#ffd1f3}
+
+.piano-wrap{display:none;margin-top:8px}
 .piano-wrap.show{display:block}
-.piano-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:11.5px;font-weight:700;color:var(--dim);margin-bottom:6px;flex-wrap:wrap}
-.piano-hint{color:var(--dimmer);font-size:11px;letter-spacing:.02em}
-.piano-keys{
-  position:relative;height:118px;border-radius:14px;overflow:hidden;user-select:none;-webkit-user-select:none;
-  touch-action:none;border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px rgba(0,0,0,.4);
-}
-.pkey{
-  position:absolute;top:0;margin:0;padding:0 0 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
-  font-family:inherit;cursor:pointer;border-radius:0 0 9px 9px;line-height:1.1;gap:2px;
-  transition:background .05s;
-}
-.pkey.white{
-  height:100%;background:linear-gradient(180deg,#fbfbff 0%,#dfe2f3 82%,#c4c8e2 100%);
-  color:#1c1d40;border:1px solid rgba(20,20,60,.3);
-}
-.pkey.black{
-  height:62%;z-index:2;background:linear-gradient(180deg,#2b2c48 0%,#101124 100%);
-  color:#cfd6ff;border:1px solid rgba(0,0,0,.6);box-shadow:0 4px 10px rgba(0,0,0,.55);
-}
-.pkey.white.active{background:linear-gradient(180deg,#c9fff4 0%,#5fe9ff 100%);box-shadow:0 0 22px rgba(95,233,255,.65)}
-.pkey.black.active{background:linear-gradient(180deg,#b48cff 0%,#ff4fd8 100%);box-shadow:0 0 20px rgba(255,79,216,.7)}
-.pk-note{font-size:10.5px;font-weight:800;pointer-events:none}
-.pk-key{
-  font-size:10px;font-weight:800;pointer-events:none;border:1px solid rgba(28,29,64,.35);border-radius:4px;
-  padding:0 4px;opacity:.7;background:rgba(255,255,255,.35);
-}
+.piano-head{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--dim);margin-bottom:4px}
+.piano-keys{position:relative;height:108px;border-radius:12px;overflow:hidden;background:#0b0d1e;border:1px solid var(--line);user-select:none;-webkit-user-select:none;touch-action:none}
+.pkey{position:absolute;top:0;bottom:0;border:none;padding:0;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:5px;gap:1px}
+.pkey.white{background:linear-gradient(180deg,#f6f7ff,#cdd0e6);color:#23243a;border-right:1px solid #9a9cc0}
+.pkey.black{background:linear-gradient(180deg,#2c2e52,#0d0e22);color:#b9bce0;z-index:2;border-radius:0 0 5px 5px}
+.pkey.active{background:linear-gradient(180deg,#ff8fdc,#8a5cff)!important;color:#fff!important}
+.pk-note{font-size:8.5px;font-weight:800}
+.pk-key{font-size:9px;font-weight:900;opacity:.7}
 
-/* ---------- sing controls ---------- */
-.sing-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
-.ctrl-group{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.ctrl-btn{
-  border:1px solid var(--line-2);background:rgba(255,255,255,.055);color:#e9ebff;
-  font-size:12.5px;font-weight:700;padding:9px 12px;border-radius:12px;cursor:pointer;white-space:nowrap;
-  display:inline-flex;align-items:center;gap:5px;transition:all .14s;
-}
-.ctrl-btn b{font-size:10.5px;letter-spacing:.04em;color:#8f97b3}
-.ctrl-btn.on{border-color:rgba(95,233,255,.55);background:rgba(95,233,255,.12);color:#e3fcff}
-.ctrl-btn.on b{color:var(--cyan)}
-.ctrl-btn:hover{background:rgba(255,255,255,.11)}
-.ctrl-btn.is-disabled{opacity:.35;pointer-events:none}
-.key-label{font-size:12.5px;font-weight:900;min-width:54px;text-align:center;color:#fff;padding:0 2px}
-.ctrl-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
-
-/* ---------- footer ---------- */
-.foot{margin-top:24px;text-align:center;font-size:11.5px;color:var(--dimmer);line-height:1.6}
+.sing-controls{display:flex;flex-direction:column;gap:8px}
+.ctrl-group{display:flex;gap:6px;flex-wrap:wrap}
+.ctrl-btn{flex:1 1 30%;min-height:46px;padding:4px 6px;border-radius:14px;background:rgba(255,255,255,.055);border:1px solid var(--line);font-weight:800;font-size:11.5px;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.ctrl-btn.on{border-color:rgba(95,233,255,.55);color:var(--cyan);box-shadow:0 0 14px rgba(95,233,255,.2)}
+.ctrl-btn b{font-size:9.5px;opacity:.85}
+.ctrl-btn.is-disabled{opacity:.45}
+.key-group{align-items:center;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:4px;flex-wrap:nowrap}
+.ctrl-actions{display:flex;gap:8px}
+.btn{min-height:44px;padding:8px 14px;border-radius:14px;font-weight:900;font-size:13.5px;border:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:scale(.98)}
+.btn:disabled{opacity:.45}
+.btn-primary{background:linear-gradient(135deg,#ff4fd8 0%,#8a5cff 55%,#31e6ff 100%);color:#fff;box-shadow:0 8px 24px rgba(255,79,216,.3)}
+.btn-danger{background:linear-gradient(135deg,#ff5c7a,#ff8f5c);color:#fff}
+.btn-ghost{background:rgba(255,255,255,.06);border:1px solid var(--line-2);color:var(--txt)}
+.btn-lg{min-height:50px;font-size:15px;flex:1}
+.btn-xl{min-height:50px;padding:8px 26px;font-size:17px;border-radius:16px}
+.ctrl-actions .btn{flex:1}
 
 /* ---------- modals ---------- */
-.modal-backdrop{
-  position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;
-  background:rgba(4,4,14,.74);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);
-  opacity:0;transition:opacity .25s ease;overflow-y:auto;
-}
+.modal-backdrop{position:fixed;inset:0;background:rgba(3,4,14,.8);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:12px;z-index:70;overflow-y:auto;opacity:0;transition:opacity .2s}
 .modal-backdrop.show{opacity:1}
-.modal-card{
-  position:relative;width:min(580px,100%);max-height:calc(100dvh - 32px);overflow-y:auto;
-  background:linear-gradient(180deg,#1b1c40 0%,#101127 100%);
-  border:1px solid rgba(255,255,255,.15);border-radius:26px;padding:26px 24px 22px;
-  box-shadow:0 34px 90px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.1);
-  transform:translateY(14px) scale(.97);transition:transform .28s cubic-bezier(.2,.9,.3,1.1);
-  margin:auto;
-}
-.modal-backdrop.show .modal-card{transform:none}
-.modal-x{
-  position:absolute;right:14px;top:14px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line-2);
-  background:rgba(255,255,255,.06);color:var(--dim);font-size:14px;cursor:pointer;display:grid;place-items:center;
-}
-.modal-x:hover{background:rgba(255,255,255,.14);color:#fff}
-
-/* result */
-.result-card{text-align:center;width:min(600px,100%)}
-.res-kicker{font-size:11.5px;font-weight:800;letter-spacing:.14em;color:#a8f1ff}
-.res-title{margin:4px 0 12px;font-size:clamp(19px,3vw,25px);font-weight:900;letter-spacing:-.015em;word-break:break-all}
-.res-main{display:flex;align-items:center;justify-content:center;gap:22px;margin:4px 0 10px;flex-wrap:wrap}
-.res-grade{
-  width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:46px;font-weight:900;font-style:italic;
-  border:3px solid currentColor;line-height:1;flex:0 0 auto;
-}
-.res-grade.grade-s{color:#ffd75e;background:radial-gradient(circle at 35% 28%, rgba(255,231,150,.32), rgba(255,159,67,.08));box-shadow:0 0 44px rgba(255,200,80,.5), inset 0 0 26px rgba(255,215,94,.22)}
-.res-grade.grade-a{color:#6feaff;background:radial-gradient(circle at 35% 28%, rgba(111,234,255,.28), rgba(138,107,255,.1));box-shadow:0 0 40px rgba(95,233,255,.42), inset 0 0 24px rgba(95,233,255,.18)}
-.res-grade.grade-b{color:#c49bff;background:radial-gradient(circle at 35% 28%, rgba(196,155,255,.26), rgba(255,106,213,.08));box-shadow:0 0 34px rgba(150,120,255,.4), inset 0 0 22px rgba(180,140,255,.16)}
-.res-grade.grade-c{color:#a6aec6;background:radial-gradient(circle at 35% 28%, rgba(180,190,220,.2), rgba(120,130,170,.06));box-shadow:0 0 22px rgba(140,150,190,.25)}
-.res-score-wrap{text-align:left}
-.res-score{display:flex;align-items:baseline;gap:4px;line-height:1}
-.res-score span{
-  font-size:clamp(52px,9vw,72px);font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums;
-  background:linear-gradient(120deg,#fff 5%,#ffc4f3 50%,#8eeeff 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
-}
-.res-score small{font-size:17px;font-weight:800;color:var(--dim)}
-.res-bonus{font-size:11px;color:var(--dimmer);font-weight:700;margin-top:3px}
-.res-comment{
-  margin:8px auto 14px;font-size:15px;font-weight:700;color:#eef0ff;line-height:1.55;max-width:440px;word-break:keep-all;
-}
-.res-stats{display:grid;gap:8px;margin-bottom:8px}
-.res-stats.four{grid-template-columns:repeat(4,1fr)}
+.modal-card{width:100%;max-width:500px;max-height:calc(100dvh - 24px);overflow-y:auto;background:linear-gradient(180deg,#151733,#0b0d20);border:1px solid var(--line-2);border-radius:24px;padding:20px 16px 16px;position:relative;box-shadow:0 26px 70px rgba(0,0,0,.65);transform:translateY(10px);transition:transform .2s}
+.modal-backdrop.show .modal-card{transform:translateY(0)}
+.modal-x{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--dim);font-size:15px;cursor:pointer;z-index:2}
+.res-kicker{font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:.05em;text-align:center}
+.res-title{margin:3px 0 10px;font-size:18px;font-weight:900;text-align:center;padding:0 30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.res-main{display:flex;align-items:center;justify-content:center;gap:16px}
+.res-grade{width:88px;height:88px;border-radius:26px;display:grid;place-items:center;font-size:50px;font-weight:900;line-height:1;flex:none}
+.res-grade.grade-s{background:linear-gradient(135deg,#ffe98a,#ff9d3d);color:#3a1c00;box-shadow:0 0 30px rgba(255,207,90,.45)}
+.res-grade.grade-a{background:linear-gradient(135deg,#8bffb5,#31e6b0);color:#003322;box-shadow:0 0 26px rgba(139,255,181,.4)}
+.res-grade.grade-b{background:linear-gradient(135deg,#5fe9ff,#5b8bff);color:#001a33;box-shadow:0 0 22px rgba(95,233,255,.35)}
+.res-grade.grade-c{background:linear-gradient(135deg,#b39bff,#7a6bff);color:#fff}
+.res-grade.grade-d{background:linear-gradient(135deg,#7d8299,#4b4f66);color:#e8eaff}
+.res-score{font-size:46px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+.res-score small{font-size:15px;color:var(--dim);font-weight:800;margin-left:2px}
+.res-bonus{font-size:11px;color:var(--dim);margin-top:4px}
+.res-comment{margin:12px 0 10px;font-size:13px;line-height:1.55;color:#e6e8ff;text-align:center;word-break:keep-all}
+.res-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .res-stats.six{grid-template-columns:repeat(3,1fr)}
-.stat-cell{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:15px;padding:10px 6px 11px;display:flex;flex-direction:column;gap:3px;align-items:center}
-.stat-cell small{font-size:10.5px;font-weight:700;color:var(--dimmer);letter-spacing:.03em}
-.stat-cell b{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.res-formula{font-size:10.5px;color:var(--dimmer);font-weight:600;margin:0 0 16px;line-height:1.5}
-.res-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
-.res-actions .btn{flex:1 1 190px;max-width:260px}
+.res-stats.eight{grid-template-columns:repeat(4,1fr)}
+.stat-cell{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:12px;padding:7px 3px;text-align:center;min-width:0}
+.stat-cell small{display:block;font-size:9.5px;color:var(--dim);font-weight:800;white-space:nowrap}
+.stat-cell b{display:block;font-size:14.5px;font-weight:900;margin-top:1px;white-space:nowrap}
+.res-formula{font-size:10px;color:var(--dimmer);text-align:center;line-height:1.5;margin:10px 0 0}
+.res-next{margin-top:12px;padding:10px;border-radius:14px;background:rgba(95,233,255,.07);border:1px solid rgba(95,233,255,.3);text-align:center}
+.res-next-info{font-size:11.5px;color:var(--cyan);font-weight:800;margin-bottom:6px}
+.res-next-info b{color:#fff}
+#resNextBtn{width:100%}
+.res-countdown{font-size:10.5px;color:var(--dim);margin-top:5px;min-height:1.2em}
+.res-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.res-actions .btn{flex:1 1 120px}
 
-/* add song form */
-.add-card-modal{width:min(660px,100%);text-align:left}
-.add-card-modal h2{margin:2px 0 6px;font-size:20px;font-weight:900;letter-spacing:-.01em;padding-right:36px}
-.add-sub{margin:0 0 14px;font-size:12.5px;color:var(--dim);line-height:1.55}
-.form-row{display:flex;gap:12px;flex-wrap:wrap}
-.form-row.two > .field{flex:1 1 220px}
-.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;min-width:0}
-.field > span{font-size:12px;font-weight:800;color:#cfd4ff;letter-spacing:.02em}
-.field > span b{color:#ff7ad9}
-.field > span em{font-style:normal;font-weight:600;color:var(--dimmer);font-size:11px}
-.field input[type=text], .field input[type=url], .field select, .field textarea{
-  width:100%;background:rgba(0,0,0,.32);border:1px solid var(--line-2);border-radius:12px;color:#fff;
-  font-family:inherit;font-size:14px;padding:11px 13px;outline:none;transition:border-color .15s, box-shadow .15s;
-}
-.field textarea{resize:vertical;min-height:124px;line-height:1.6;font-size:13.5px}
-.field input::placeholder, .field textarea::placeholder{color:rgba(226,230,255,.32);font-size:12.5px}
-.field input[type=text]:focus, .field input[type=url]:focus, .field select:focus, .field textarea:focus{border-color:rgba(95,233,255,.65);box-shadow:0 0 0 3px rgba(95,233,255,.14)}
-.field select{
-  -webkit-appearance:none;appearance:none;padding-right:34px;
-  background-image:linear-gradient(45deg,transparent 50%,#9aa3c7 50%),linear-gradient(135deg,#9aa3c7 50%,transparent 50%);
-  background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px,5px 5px;background-repeat:no-repeat;
-}
-.field select option{background:#16172f;color:#fff}
-.file-pick{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.file-name{font-size:12px;color:var(--dim);word-break:break-all;flex:1 1 140px;min-width:0;line-height:1.45}
-.file-name.ok{color:#a8f1ff;font-weight:700}
-.file-name.err{color:#ff9db0;font-weight:700}
-.form-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
-.form-actions .btn{flex:0 1 auto}
-.confirm-card{width:min(430px,100%);text-align:center}
-.confirm-card h2{margin:4px 0 8px;font-size:19px;font-weight:900}
-.confirm-card p{margin:0 0 6px;font-size:13px;color:var(--dim);line-height:1.6;word-break:keep-all}
+/* add modal */
+.add-sub{font-size:11.5px;color:var(--dim);line-height:1.55;margin:0 0 10px}
+#addTabs{flex-wrap:wrap}
+#addTabs button{flex:1 1 28%;font-size:11.5px;min-height:40px}
+.add-tab-pane{margin-bottom:8px}
+.field{display:block;margin-top:8px}
+.field>span{display:block;font-size:11.5px;font-weight:800;color:var(--dim);margin-bottom:4px}
+.field b{color:var(--pink)}
+.field input[type=text],.field input[type=url],.field select,.field textarea,.ky-input{width:100%;min-height:46px;padding:8px 12px;border-radius:13px;border:1px solid var(--line-2);background:rgba(255,255,255,.055);color:var(--txt);font-size:14px;outline:none}
+.field input:focus,.field textarea:focus,.ky-input:focus{border-color:rgba(95,233,255,.6);box-shadow:0 0 0 2px rgba(95,233,255,.15)}
+.field textarea{min-height:92px;resize:vertical;line-height:1.55;font-size:12.5px}
+.form-row.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.form-actions{display:flex;gap:8px;margin-top:12px}
+.form-actions .btn{flex:1}
+.json-tools{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.file-pick{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.file-name{font-size:11px;color:var(--dim);word-break:break-all}
+.file-name.ok{color:var(--lime)}
+.file-name.err{color:var(--red)}
+.ky-row{display:flex;gap:7px}
+.ky-input{flex:1;min-width:0}
+.ky-search-btn{flex:none;min-height:46px;padding:6px 14px;border-radius:13px;border:none;background:linear-gradient(135deg,#ff4fd8,#8a5cff);color:#fff;font-weight:900;font-size:13px;cursor:pointer}
+.ky-status{font-size:11.5px;color:var(--dim);margin:7px 2px 2px;min-height:1.2em;line-height:1.45}
+.ky-results{margin-top:4px}
+.ky-result{display:flex;align-items:center;gap:9px;padding:8px 0;border-top:1px solid var(--line)}
+.ky-thumb{width:66px;height:44px;flex:none;border-radius:9px;object-fit:cover;background:#111530}
+.ky-info{flex:1;min-width:0}
+.ky-rt{font-size:13.5px;font-weight:900;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ky-rm{font-size:10.5px;color:var(--dim);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ky-ky{color:var(--cyan);font-weight:900}
+.ky-btns{display:flex;flex-direction:column;gap:4px;flex:none}
+.ky-add{min-height:34px;padding:3px 11px;border-radius:10px;border:none;background:linear-gradient(135deg,#ff4fd8,#8a5cff);color:#fff;font-weight:900;font-size:11.5px;cursor:pointer;white-space:nowrap}
+.ky-add.done{background:rgba(255,255,255,.08);color:var(--dim)}
+.ky-q{min-height:30px;padding:2px 10px;border-radius:9px;border:1px solid rgba(95,233,255,.45);background:rgba(95,233,255,.08);color:var(--cyan);font-weight:800;font-size:10.5px;cursor:pointer;white-space:nowrap}
+.ky-hint{font-size:10.5px;color:var(--dimmer);line-height:1.55;margin:8px 0 0}
 
-/* help */
-.help-card{text-align:left;width:min(620px,100%)}
-.help-card h2{margin:2px 0 12px;font-size:20px;font-weight:900;letter-spacing:-.01em;padding-right:36px}
-.help-card h3{margin:16px 0 6px;font-size:13.5px;font-weight:900;color:#cfd6ff;letter-spacing:.01em}
-.help-card ul{margin:0;padding-left:18px;font-size:12.8px;color:var(--dim);line-height:1.7}
-.help-card li{margin-bottom:2px}
-.help-card li b{color:#e9ecff}
-.help-box{
-  font-size:12.8px;line-height:1.65;color:#dfe6ff;background:rgba(95,233,255,.08);
-  border:1px solid rgba(95,233,255,.3);border-left:4px solid var(--cyan);border-radius:12px;padding:11px 13px;
-}
-.help-privacy{font-size:12px;color:var(--dim);margin:16px 0 0;padding-top:12px;border-top:1px solid var(--line);line-height:1.6}
-kbd{
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11.5px;font-weight:700;
-  background:rgba(255,255,255,.1);border:1px solid var(--line-2);border-bottom-width:2px;border-radius:6px;padding:1px 5px;color:#fff;
-}
+.help-card{max-width:600px;text-align:left}
+.help-card h2{margin:0 0 10px;font-size:19px}
+.help-card h3{margin:14px 0 5px;font-size:13.5px;color:var(--cyan)}
+.help-card p,.help-card li{font-size:12.5px;line-height:1.6;color:#dcdeff}
+.help-card ul{margin:4px 0;padding-left:18px}
+.help-card code,.help-card kbd{background:rgba(255,255,255,.09);padding:1px 5px;border-radius:5px;font-size:11.5px}
+.help-box{background:rgba(95,233,255,.08);border:1px solid rgba(95,233,255,.28);border-radius:12px;padding:9px 11px;font-size:12px;line-height:1.55;margin-bottom:8px}
+.help-privacy{font-size:11px !important;color:var(--dimmer) !important;margin-top:12px}
+.confirm-card{max-width:380px;text-align:center}
+.confirm-card h2{margin:6px 0;font-size:18px}
+.confirm-card p{font-size:12.5px;color:var(--dim);line-height:1.55}
 
-/* ---------- toast ---------- */
-.toast{
-  position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));z-index:90;
-  transform:translateX(-50%) translateY(18px);opacity:0;pointer-events:none;
-  max-width:min(92vw,560px);text-align:center;font-size:13px;font-weight:700;line-height:1.5;
-  background:rgba(18,18,42,.96);border:1px solid rgba(255,255,255,.18);color:#fff;
-  padding:11px 18px;border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.55);
-  transition:opacity .28s ease, transform .28s ease;
-}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-
-/* ---------- youtube accompaniment ---------- */
-.yt-wrap{display:none;margin-bottom:10px}
-.yt-wrap.show{display:block}
-.yt-head{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.5px;font-weight:700;color:var(--dim);margin-bottom:6px;flex-wrap:wrap}
-.yt-tip{color:var(--dimmer);font-weight:600}
-.yt-frame-box{
-  position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:16 / 9;border-radius:16px;overflow:hidden;
-  border:1px solid rgba(255,255,255,.14);background:#000;box-shadow:0 16px 38px rgba(0,0,0,.5);
-}
-.yt-holder{position:absolute;inset:0}
-.yt-holder iframe{width:100%;height:100%;border:0;display:block}
-#screenSing.has-yt .canvas-wrap{height:clamp(180px, 27vh, 270px)}
-.yt-waiting{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;
-  background:rgba(8,8,24,.84);border:1px solid rgba(255,255,255,.24);border-radius:14px;
-  padding:10px 16px;font-size:13px;font-weight:800;color:#fff;text-align:center;max-width:88%;line-height:1.5;
-  pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.5);
-}
-
-/* ---------- add-song tabs ---------- */
-.add-tabs{margin-bottom:14px}
-.add-tab-pane{margin-bottom:4px}
-.json-tools{display:flex;gap:8px;flex-wrap:wrap;margin:-2px 0 8px}
-.json-tools .mini-btn{margin-left:0}
-.add-tab-pane .field{margin-bottom:10px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,16px);max-width:min(92vw,520px);padding:10px 16px;border-radius:14px;background:rgba(14,16,36,.96);border:1px solid var(--line-2);font-size:12.5px;font-weight:700;line-height:1.45;text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:90;box-shadow:0 12px 34px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{margin-top:18px;text-align:center;font-size:10.5px;color:var(--dimmer);line-height:1.6}
 
 /* ---------- responsive ---------- */
-@media (max-width:820px){
-  .song-grid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
-  .res-stats.four{grid-template-columns:repeat(2,1fr)}
+@media (min-width:900px){
+  .sing-grid{grid-template-columns:minmax(0,1.42fr) minmax(300px,.78fr);align-items:start;gap:14px}
+  .side-col{position:sticky;top:10px}
+  .set-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .canvas-wrap{height:clamp(170px,24vh,250px)}
+  .lyrics-panel{min-height:148px}
+  .ly-cur{font-size:clamp(22px,2.6vw,30px)}
 }
-@media (max-width:640px){
-  #app{padding:10px 12px 30px}
-  .topbar{padding-bottom:8px}
-  .brand-badge{width:40px;height:40px;font-size:20px;border-radius:13px}
-  .pill{display:none}
-  .panel{padding:14px 14px;border-radius:18px}
-  .segmented button{font-size:11.5px;padding:9px 4px}
-  .sing-top{gap:9px}
-  .sing-stats{width:100%;order:5}
-  .stat-chip{flex:1 1 0;min-width:0}
-  .stat-chip b{font-size:16.5px}
-  .canvas-wrap{height:clamp(210px, 34vh, 300px);border-radius:18px}
-  .lyrics-panel{min-height:104px;margin-top:10px}
-  .sing-controls{gap:8px}
-  .ctrl-actions{width:100%;margin-left:0}
-  .ctrl-actions .btn{flex:1 1 100%}
-  .btn-lg{padding:13px 16px;font-size:15px}
-  .form-actions .btn{flex:1 1 100%}
-  .add-tabs button{flex:1 1 44%;font-size:11.5px}
-  .yt-frame-box{max-width:100%}
-  #screenSing.has-yt .canvas-wrap{height:clamp(165px, 23vh, 230px)}
-}
-@media (max-width:520px){
-  .song-grid{grid-template-columns:1fr}
-  .song-card{flex-direction:row}
-  .song-cover{width:96px;height:auto;min-height:116px;flex:0 0 96px}
-  .song-emoji{font-size:36px}
-  .song-style-tag{right:auto;left:50%;top:8px;transform:translateX(-50%);font-size:9.5px;padding:3px 7px;white-space:nowrap}
-  .song-badge{left:6px;top:6px;font-size:9px;padding:2px 6px}
-  .res-actions .btn{flex:1 1 100%;max-width:none}
-  .modal-card{padding:22px 16px 16px;border-radius:22px}
-  .res-main{gap:14px}
-  .res-grade{width:82px;height:82px;font-size:40px}
-  .secure-note{font-size:11.3px}
-  .judge-flash{top:26%}
-  .combo-pop{top:30%;right:8px}
-  .piano-keys{height:100px}
-  .ready-hint{font-size:12px}
-  .ready-overlay{gap:5px}
-  .ready-overlay h3{font-size:20px}
+@media (max-width:560px){
+  .set-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+  .song-grid{grid-template-columns:1fr;gap:7px}
+  .song-card{padding:8px;gap:9px}
+  .song-cover{width:66px;height:66px;flex:0 0 66px}
+  .song-desc{display:none}
+  .stat-chip{min-width:46px;padding:3px 5px}
+  .stat-chip b{font-size:15px}
+  .queue-chip{padding:4px 8px;font-size:10.5px}
+  .yt-frame-box{height:clamp(120px,21vh,190px)}
+  .canvas-wrap{height:clamp(138px,21vh,185px)}
+  .lyrics-panel{min-height:112px;padding:7px 8px}
+  .ly-cur{font-size:clamp(18px,5.4vw,23px)}
+  .res-stats.eight{grid-template-columns:repeat(2,1fr)}
   .res-stats.six{grid-template-columns:repeat(3,1fr)}
-  .stat-cell b{font-size:15px}
+  .res-grade{width:76px;height:76px;font-size:42px;border-radius:22px}
+  .res-score{font-size:40px}
+  .modal-card{padding:18px 13px 13px;border-radius:21px}
+  .form-row.two{grid-template-columns:1fr}
+  .queue-item .qi-title{max-width:120px}
 }
-@media (max-height:560px) and (orientation:landscape){
-  .canvas-wrap{height:clamp(170px, 46vh, 240px)}
-  .lyrics-panel{min-height:70px}
-  .lyrics-cur{font-size:clamp(19px,4vw,26px)}
+@media (max-width:370px){
+  .brand-text p{display:none}
+  .sing-stats .stat-chip.note small{display:none}
+}
+@media (max-height:620px) and (orientation:landscape){
+  .canvas-wrap{height:150px}
+  .lyrics-panel{min-height:82px}
 }
 @media (prefers-reduced-motion:reduce){
-  .screen.active,.judge-flash.show,.combo-pop.show,.countdown.show,.inst-note,.lyrics-cur.line-pop{animation-duration:.01s}
+  *{animation-duration:.01s !important;transition-duration:.01s !important}
 }
+
 </style>
 </head>
 <body>
@@ -644,8 +392,8 @@ kbd{
     <div class="brand">
       <div class="brand-badge" aria-hidden="true">🎤</div>
       <div class="brand-text">
-        <h1>네온 노래방</h1>
-        <p>실시간 음정 트레이너 · STUDIO</p>
+        <h1>네온 노래방 2.0</h1>
+        <p>금영 검색 · 싱크 가사 · 실시간 음정 · 예약곡</p>
       </div>
     </div>
     <div class="topbar-right">
@@ -654,7 +402,7 @@ kbd{
     </div>
   </header>
 
-  <p class="secure-note" id="secureNote">🎙 실시간 마이크는 <code>https://</code> (예: Vercel) 또는 <code>http://localhost</code> 환경에서 동작합니다. 그 밖의 환경에서는 <b>가상 키보드</b>·<b>데모</b> 모드로 체험해 보세요.</p>
+  <p class="secure-note" id="secureNote">🎙 마이크는 <code>https://</code> 또는 <code>http://localhost</code>에서 동작해요. 막히면 <b>가상 키보드</b>·<b>데모</b> 모드로도 노래할 수 있어요.</p>
 
   <main>
     <!-- ================= HOME ================= -->
@@ -701,22 +449,43 @@ kbd{
 
           <div class="set-item">
             <div class="set-label-row">
+              <div class="set-label">옥타브 무시</div>
+              <button type="button" class="toggle-btn" data-toggle="octave"><span>🎚 옥타브</span><b>ON</b></button>
+            </div>
+            <div class="set-hint">한 옥타브 높게/낮게 불러도 같은 음으로 인정해요.</div>
+          </div>
+
+          <div class="set-item">
+            <div class="set-label-row">
               <div class="set-label">마이크 모니터</div>
               <button type="button" class="toggle-btn" data-toggle="monitor"><span>🎙 모니터</span><b>OFF</b></button>
             </div>
-            <div class="set-label-row">
-              <div class="set-label">에코</div>
+            <div class="set-label-row" style="margin-top:4px">
+              <div class="set-label">에코 <span class="val" id="echoAmtVal">40%</span></div>
               <button type="button" class="toggle-btn" data-toggle="echo"><span>✨ 에코</span><b>OFF</b></button>
             </div>
-            <div class="set-hint">헤드폰·이어폰을 끼면 하울링 없이 내 목소리를 들을 수 있어요.</div>
+            <input type="range" id="echoAmt" min="0" max="100" step="1" value="40" aria-label="에코 양">
+            <div class="set-hint">🎧 이어폰 권장 — 스피커로 모니터를 켜면 하울링(삐- 소리)이 생길 수 있어요.</div>
           </div>
         </div>
       </div>
 
       <div class="section-head">
-        <h2>🎵 내 노래방 목록</h2>
-        <span id="songCount">샘플곡 1곡</span>
+        <h2>🎵 노래방 목록</h2>
+        <div class="section-head-actions">
+          <span id="songCount">샘플곡 1곡</span>
+          <button type="button" class="search-btn-sm" id="quickSearchBtn">🔍 금영 곡 검색</button>
+        </div>
       </div>
+
+      <div class="queue-panel" id="queuePanel">
+        <div class="queue-head">
+          <span>📋 예약곡</span><span class="qcount" id="queueCount">0곡</span>
+          <label class="auto-next"><input type="checkbox" id="autoNextChk"> 자동 넘김</label>
+        </div>
+        <div id="queueList" class="queue-list"></div>
+      </div>
+
       <div id="songGrid" class="song-grid"></div>
     </section>
 
@@ -733,6 +502,7 @@ kbd{
           <div class="stat-chip combo"><span>콤보</span><b id="hudCombo">0</b></div>
           <div class="stat-chip note"><span>음정</span><b id="hudNote">–</b><small id="hudHz"></small></div>
         </div>
+        <button type="button" class="queue-chip" id="singQueueBtn" aria-label="현재 곡 예약">➕ 예약</button>
       </div>
 
       <div class="progress-row">
@@ -740,79 +510,108 @@ kbd{
         <span class="time-label" id="timeLabel">0:00 / 0:00</span>
       </div>
 
-      <div class="yt-wrap" id="ytWrap">
-        <div class="yt-head">
-          <span>📺 유튜브 반주</span>
-          <span class="yt-tip" id="ytTip">유튜브 영상이 재생되는 동안 실시간으로 음정을 분석하고 채점해요</span>
-        </div>
-        <div class="yt-frame-box"><div id="ytHolder" class="yt-holder"></div></div>
-      </div>
+      <div class="sing-grid">
+        <div class="stage-col">
+          <div class="yt-wrap" id="ytWrap">
+            <div class="yt-head">
+              <span>📺 유튜브 반주</span>
+              <span class="yt-tip" id="ytTip">영상이 재생되는 동안 실시간으로 음정을 분석하고 채점해요</span>
+            </div>
+            <div class="yt-frame-box"><div id="ytHolder" class="yt-holder"></div></div>
+          </div>
 
-      <div class="canvas-wrap" id="canvasWrap">
-        <canvas id="pitchCanvas" role="img" aria-label="실시간 음정 트랙: 목표 음정 가이드 막대와 내 목소리의 음정 궤적"></canvas>
-        <div class="canvas-tags">
-          <span class="tag tag-mode" id="modeTag">🎼 가이드</span>
-          <span class="tag tag-key" id="keyTag">원키</span>
-        </div>
-        <div id="judgeFlash" class="judge-flash" aria-hidden="true"></div>
-        <div id="comboPop" class="combo-pop" aria-hidden="true"></div>
-        <div id="countdown" class="countdown" aria-hidden="true"></div>
-        <div id="ytWaiting" class="yt-waiting" hidden></div>
+          <div class="canvas-wrap" id="canvasWrap">
+            <canvas id="pitchCanvas" role="img" aria-label="실시간 음정 트랙: 목표 음정 가이드 막대와 내 목소리의 음정 궤적"></canvas>
+            <div class="canvas-tags">
+              <span class="tag tag-mode" id="modeTag">🎤 보컬 채점</span>
+              <span class="tag tag-key" id="keyTag">원키</span>
+              <span class="tag tag-guide" id="guideTag">🎼 가이드 OFF</span>
+            </div>
+            <div id="judgeFlash" class="judge-flash" aria-hidden="true"></div>
+            <div id="comboPop" class="combo-pop" aria-hidden="true"></div>
+            <div id="countdown" class="countdown" aria-hidden="true"></div>
+            <div id="ytWaiting" class="yt-waiting" hidden></div>
 
-        <div id="readyOverlay" class="ready-overlay">
-          <div class="ready-kicker" id="readyKicker">🎤 무대 준비 완료</div>
-          <h3 id="readyTitle">별빛 아래</h3>
-          <p class="ready-meta" id="readyMeta">K-발라드 · 원키 (C) · 0:51</p>
-          <p class="ready-hint" id="readyHint">시작을 누르면 반주가 흘러요.</p>
-          <button type="button" id="overlayStartBtn" class="btn btn-primary btn-xl">▶ 부르기 시작</button>
-          <p class="ready-small">Space 키로도 시작할 수 있어요</p>
-        </div>
-      </div>
+            <div id="readyOverlay" class="ready-overlay">
+              <div class="ready-kicker" id="readyKicker">🎤 무대 준비 완료</div>
+              <h3 id="readyTitle">별빛 아래</h3>
+              <p class="ready-meta" id="readyMeta">K-발라드 · 원키 (C) · 0:51</p>
+              <p class="ready-hint" id="readyHint">시작을 누르면 반주가 흘러요.</p>
+              <button type="button" id="overlayStartBtn" class="btn btn-primary btn-xl">▶ 부르기 시작</button>
+              <p class="ready-small">Space 키로도 시작할 수 있어요</p>
+            </div>
+          </div>
 
-      <div class="lyrics-panel">
-        <div id="lyricsCur" class="lyrics-cur"></div>
-        <div id="lyricsNext" class="lyrics-next"></div>
-      </div>
+          <div class="pitch-readout" aria-label="실시간 음정">
+            <div class="pr-item"><span>내 음</span><b id="roNote">—</b></div>
+            <div class="pr-item"><span>음정</span><b id="roCents">—</b></div>
+            <div class="pr-item"><span>성량</span><div class="vol"><i id="roVol"></i></div></div>
+            <div class="pr-item"><span>발성</span><b id="roVoiced">0%</b></div>
+            <div class="pr-item"><span>비브라토</span><b id="roVib">—</b></div>
+          </div>
 
-      <div class="lyric-tools" id="lyricTools" role="group" aria-label="가사 싱크 조절과 가사 표시">
-        <span class="lyric-tools-label">가사 싱크</span>
-        <button type="button" id="lyricOffMinus" class="lyric-btn" aria-label="가사 싱크 0.5초 앞당기기" title="가사를 0.5초 빠르게">−0.5s</button>
-        <span id="lyricOffsetLabel" class="lyric-offset" aria-live="polite">0.0s</span>
-        <button type="button" id="lyricOffPlus" class="lyric-btn" aria-label="가사 싱크 0.5초 늦추기" title="가사를 0.5초 늦게">+0.5s</button>
-        <button type="button" id="lyricOffReset" class="lyric-btn" aria-label="가사 싱크 0초로 초기화" title="가사 싱크 0으로 초기화">0</button>
-        <span class="lyric-tools-sep" aria-hidden="true"></span>
-        <button type="button" id="lyricHideBtn" class="lyric-btn lyric-toggle" aria-pressed="false" aria-label="하단 가사 숨기기 또는 보이기">가사 숨기기</button>
-      </div>
+          <div class="lyrics-panel">
+            <div class="lyrics-stack" id="lyricsStack">
+              <div id="lyricsPrev" class="ly-prev"></div>
+              <div id="lyricsCur" class="ly-cur"></div>
+              <div id="lyricsNext" class="ly-next"></div>
+              <div id="lyricsNext2" class="ly-next2"></div>
+            </div>
+          </div>
 
-      <div id="pianoWrap" class="piano-wrap">
-        <div class="piano-head">
-          <span>🎹 가상 건반 — 누르고 있는 동안 그 음정으로 노래해요</span>
-          <span class="piano-hint">자판: A W S E D F T G Y H U J K O L P ;</span>
-        </div>
-        <div id="pianoKeys" class="piano-keys"></div>
-      </div>
+          <div class="lyric-tools" id="lyricTools" role="group" aria-label="가사 싱크 조절과 가사 표시">
+            <span class="lyric-tools-label">가사 싱크</span>
+            <button type="button" id="lyricOffMinus" class="lyric-btn" aria-label="가사 싱크 0.5초 앞당기기" title="가사를 0.5초 빠르게">−0.5s</button>
+            <button type="button" id="lyricOffMinus01" class="lyric-btn" aria-label="가사 싱크 0.1초 앞당기기" title="가사를 0.1초 빠르게">−0.1s</button>
+            <span id="lyricOffsetLabel" class="lyric-offset" aria-live="polite">0.0s</span>
+            <button type="button" id="lyricOffPlus01" class="lyric-btn" aria-label="가사 싱크 0.1초 늦추기" title="가사를 0.1초 늦게">+0.1s</button>
+            <button type="button" id="lyricOffPlus" class="lyric-btn" aria-label="가사 싱크 0.5초 늦추기" title="가사를 0.5초 늦게">+0.5s</button>
+            <button type="button" id="lyricOffReset" class="lyric-btn" aria-label="가사 싱크 0초로 초기화" title="가사 싱크 0으로 초기화">0</button>
+            <button type="button" id="lyricHideBtn" class="lyric-btn lyric-toggle" aria-pressed="false" aria-label="하단 가사 숨기기 또는 보이기">가사 숨기기</button>
+          </div>
 
-      <div class="sing-controls">
-        <div class="ctrl-group">
-          <button type="button" class="ctrl-btn" data-toggle="guide"><span>🎼 가이드</span><b>ON</b></button>
-          <button type="button" class="ctrl-btn" data-toggle="monitor"><span>🎙 모니터</span><b>OFF</b></button>
-          <button type="button" class="ctrl-btn" data-toggle="echo"><span>✨ 에코</span><b>OFF</b></button>
+          <div id="pianoWrap" class="piano-wrap">
+            <div class="piano-head">
+              <span>🎹 가상 건반 — 누르고 있는 동안 그 음정으로 노래해요</span>
+              <span class="piano-hint">자판: A W S E D F T G Y H U J K O L P ;</span>
+            </div>
+            <div id="pianoKeys" class="piano-keys"></div>
+          </div>
         </div>
-        <div class="ctrl-group key-group">
-          <button type="button" class="ctrl-btn" data-key="-1">♯ −</button>
-          <span id="singKeyLabel" class="key-label">원키</span>
-          <button type="button" class="ctrl-btn" data-key="1">♯ +</button>
-        </div>
-        <div class="ctrl-actions">
-          <button type="button" id="startBtn" class="btn btn-primary btn-lg">▶ 부르기 시작</button>
-          <button type="button" id="finishBtn" class="btn btn-danger btn-lg" hidden>■ 그만 부르고 채점</button>
+
+        <div class="side-col">
+          <div class="queue-panel" id="singQueuePanel">
+            <div class="queue-head">
+              <span>📋 예약곡</span><span class="qcount" id="singQueueCount">0곡</span>
+            </div>
+            <div id="singQueueList" class="queue-list"></div>
+          </div>
+
+          <div class="sing-controls">
+            <div class="ctrl-group">
+              <button type="button" class="ctrl-btn" data-toggle="guide"><span>🎼 가이드</span><b>ON</b></button>
+              <button type="button" class="ctrl-btn" data-toggle="octave"><span>🎚 옥타브 무시</span><b>ON</b></button>
+              <button type="button" class="ctrl-btn" data-toggle="monitor"><span>🎙 모니터</span><b>OFF</b></button>
+              <button type="button" class="ctrl-btn" data-toggle="echo"><span>✨ 에코</span><b>OFF</b></button>
+            </div>
+            <div class="ctrl-group key-group">
+              <button type="button" class="ctrl-btn" data-key="-1">♯ −</button>
+              <span id="singKeyLabel" class="key-label">원키</span>
+              <button type="button" class="ctrl-btn" data-key="1">♯ +</button>
+            </div>
+            <div class="ctrl-actions">
+              <button type="button" id="startBtn" class="btn btn-primary btn-lg">▶ 부르기 시작</button>
+              <button type="button" id="finishBtn" class="btn btn-danger btn-lg" hidden>■ 그만 부르고 채점</button>
+            </div>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
   <footer class="foot">
-    🎤 네온 노래방 — 목소리는 브라우저 안에서만 분석돼요. 서버 전송·녹음 없음 · 내가 추가한 곡은 이 브라우저(IndexedDB)에 저장
+    🎤 네온 노래방 2.0 — 목소리는 브라우저 안에서만 분석돼요 · 서버 전송·녹음 없음 · 추가한 곡과 MR 파일은 이 브라우저(IndexedDB)에 저장<br>
+    운전 중에는 화면을 조작하지 마세요. 반주·가사 검색은 외부 API(YouTube 검색 서버 · LRCLIB)를 사용해요.
   </footer>
 </div>
 
@@ -832,8 +631,13 @@ kbd{
     <p class="res-comment" id="resComment"></p>
     <div class="res-stats" id="resStats"></div>
     <p class="res-formula" id="resFormula"></p>
+    <div class="res-next hidden" id="resNextWrap">
+      <div class="res-next-info" id="resNextInfo"></div>
+      <button type="button" class="btn btn-primary btn-lg" id="resNextBtn">▶ 다음 예약곡</button>
+      <div class="res-countdown" id="resCountdown"></div>
+    </div>
     <div class="res-actions">
-      <button type="button" class="btn btn-primary btn-lg" id="resRetry">🔁 다시 부르기</button>
+      <button type="button" class="btn btn-ghost btn-lg" id="resRetry">🔁 다시 부르기</button>
       <button type="button" class="btn btn-ghost btn-lg" id="resHome">🎵 다른 곡 고르기</button>
     </div>
   </div>
@@ -843,24 +647,35 @@ kbd{
 <div id="addSongModal" class="modal-backdrop" hidden>
   <div class="modal-card add-card-modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
     <button type="button" class="modal-x" id="addClose" aria-label="닫기">✕</button>
-    <h2 id="addTitle">➕ 곡 추가하기</h2>
-    <p class="add-sub">MR 파일이 없어도 괜찮아요! <b>유튜브 링크</b> · <b>자체 반주(가사만)</b> · <b>AI가 만든 곡 JSON</b> · <b>내 MR 파일</b> 중 편한 방법으로 <b>필요한 노래만</b> 골라 담아요. 추가한 곡은 이 브라우저(IndexedDB)에 저장돼 새로고침하거나 다시 열어도 그대로 남아요.</p>
+    <h2 id="addTitle" style="margin:2px 0 8px;font-size:19px">➕ 곡 추가하기</h2>
+    <p class="add-sub">곡명·가수로 <b>금영 노래방 반주</b>를 찾아 추가하면 <b>싱크 가사(LRC)</b>가 자동으로 붙어요. 유튜브 링크·자체 반주·JSON·내 MR 파일도 추가할 수 있어요.</p>
     <form id="addForm" novalidate autocomplete="off">
       <div class="segmented add-tabs" id="addTabs">
-        <button type="button" data-tab="youtube" class="on">📺 유튜브 링크</button>
-        <button type="button" data-tab="synth">🎹 자체 반주(가사만)</button>
-        <button type="button" data-tab="json">🧩 JSON 가져오기</button>
-        <button type="button" data-tab="file">📁 내 MR 파일</button>
+        <button type="button" data-tab="ky" class="on">🔍 금영 검색</button>
+        <button type="button" data-tab="youtube">📺 유튜브 링크</button>
+        <button type="button" data-tab="synth">🎹 자체 반주</button>
+        <button type="button" data-tab="json">🧩 JSON</button>
+        <button type="button" data-tab="file">📁 내 MR</button>
       </div>
 
-      <div id="tab-youtube" class="add-tab-pane">
+      <div id="tab-ky" class="add-tab-pane">
+        <div class="ky-row">
+          <input id="kyQuery" class="ky-input" type="search" enterkeyhint="search" autocomplete="off" placeholder="곡명 가수 (예: 아이유 밤편지)">
+          <button type="button" class="ky-search-btn" id="kySearchBtn">금영 반주 찾기</button>
+        </div>
+        <div class="ky-status" id="kyStatus"></div>
+        <div class="ky-results" id="kyResults"></div>
+        <p class="ky-hint">금영 공식 유튜브 노래방 채널의 반주를 찾아요. [+ 추가]를 누르면 목록에 저장되고 LRCLIB에서 싱크 가사를 자동으로 찾아 붙여요. [예약]은 추가와 동시에 예약곡에 넣어요.</p>
+      </div>
+
+      <div id="tab-youtube" class="add-tab-pane" hidden>
         <label class="field"><span>유튜브 반주 링크 <b>*</b></span><input id="addYtInput" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off"></label>
-        <div class="set-hint">youtube.com/watch?v=… · youtu.be/… · youtube.com/shorts/… 모두 인식해요. 영상이 재생되는 동안 마이크 음정 감지와 채점이 함께 돌아가요. 저작권 있는 반주 영상은 개인 연습용으로만 사용해 주세요.</div>
+        <div class="set-hint">youtube.com/watch?v=… · youtu.be/… · youtube.com/shorts/… 모두 인식해요. 제목·가수를 넣으면 아래 가사 칸이 비어 있을 때 싱크 가사를 자동으로 찾아 붙여요.</div>
       </div>
 
       <div id="tab-synth" class="add-tab-pane" hidden>
         <label class="field"><span>자체 반주 스타일 <b>*</b></span><select id="addPresetSelect"></select></label>
-        <div class="set-hint">MR 파일도 유튜브도 없을 때! 고른 스타일의 코드·베이스·드럼 반주가 가사 길이에 맞춰 흘러요. 가사만 넣으면 바로 부를 수 있고, 가사가 없으면 약 30~40초 반주로 연습할 수 있어요.</div>
+        <div class="set-hint">MR 파일도 유튜브도 없을 때! 고른 스타일의 코드·베이스·드럼 반주가 가사 길이에 맞춰 흘러요.</div>
       </div>
 
       <div id="tab-json" class="add-tab-pane" hidden>
@@ -868,10 +683,10 @@ kbd{
           <textarea id="addJsonInput" rows="9" spellcheck="false" placeholder='{ "title": "작은 별", "bpm": 100, "key": "C", "chords": [[0,4,"C"],[4,4,"F"]], "lines": [ { "text": "반짝반짝 작은 별", "notes": [[4,1,"C4","반"],[5,1,"C4","짝"],[6,1,"G4","반"],[7,1,"G4","짝"]] } ] }'></textarea>
         </label>
         <div class="json-tools">
-          <button type="button" class="mini-btn" id="addJsonExample">✨ 예시 JSON 불러오기</button>
-          <button type="button" class="mini-btn" id="addJsonSample">📋 내장 샘플곡 JSON 넣기</button>
+          <button type="button" class="mini-btn" id="addJsonExample" style="margin-left:0">✨ 예시 JSON 불러오기</button>
+          <button type="button" class="mini-btn" id="addJsonSample" style="margin-left:0">📋 내장 샘플곡 JSON 넣기</button>
         </div>
-        <div class="set-hint"><b>멜로디 음정·타임스탬프·코드·가사</b>를 담은 JSON을 붙여넣으면 <b>가이드 막대 + 음정 채점 + 신스 반주</b>까지 완성된 곡이 돼요. 시작/길이는 기본 <code>beat</code>(박) 단위이고 <code>"timeUnit": "sec"</code>로 초를 쓸 수도 있어요. 음정은 <code>"E4"</code> 같은 음이름이나 MIDI 번호(60) 모두 가능해요. AI(피클)에게 이 형식으로 곡을 만들어 달라고 해 보세요!</div>
+        <div class="set-hint"><b>멜로디 음정·타임스탬프·코드·가사</b>를 담은 JSON을 붙여넣으면 가이드 막대 + 음정 채점 + 신스 반주까지 완성돼요. 음정은 <code>"E4"</code> 또는 MIDI 숫자(60) 모두 가능해요.</div>
       </div>
 
       <div id="tab-file" class="add-tab-pane" hidden>
@@ -881,7 +696,7 @@ kbd{
             <button type="button" class="btn btn-ghost btn-md" id="addAudioBtn">📁 오디오 파일 선택</button>
             <span id="addAudioName" class="file-name">선택된 파일 없음</span>
           </div>
-          <div class="set-hint">MP3 · M4A · WAV 등 브라우저가 재생할 수 있는 파일 (최대 150MB, 선택 사항 — 있을 때만 쓰는 방법이에요)</div>
+          <div class="set-hint">MP3 · M4A · WAV 등 브라우저가 재생할 수 있는 파일 (최대 150MB). 이 기기(IndexedDB)에만 저장되고 서버로 올리지 않아요.</div>
         </div>
       </div>
 
@@ -898,9 +713,9 @@ kbd{
         </div>
       </div>
 
-      <label class="field" id="addLyricsField"><span>가사 <em>(선택 — LRC 타임스탬프 또는 일반 가사)</em></span>
-        <textarea id="addLyricsInput" rows="6" maxlength="12000" spellcheck="false" placeholder="[00:12.50] 첫 번째 소절처럼 쓰면 LRC 타임스탬프로 정확하게 싱크돼요.&#10;[00:16.80] 두 번째 소절도 이렇게!&#10;&#10;타임스탬프 없이 줄바꿈만 써도 곡 길이에 맞춰 차례로 흐르며 채워져요.&#10;&#10;너와 걷던 그 길 위에서&#10;바람이 불어오면"></textarea>
-        <div class="set-hint" id="addLyricsHint">가사가 없어도 자유곡으로 부를 수 있어요. LRC로 넣으면 소절 싱크·색칠이 정확해져요.</div>
+      <label class="field" id="addLyricsField"><span>가사 <em>(선택 — 비워두면 싱크 가사(LRC) 자동 검색)</em></span>
+        <textarea id="addLyricsInput" rows="5" maxlength="12000" spellcheck="false" placeholder="비워두면 LRCLIB에서 싱크 가사를 자동으로 찾아 붙여요.&#10;[00:12.50] 첫 번째 소절처럼 LRC 타임스탬프를 넣으면 정확하게 싱크돼요.&#10;&#10;타임스탬프 없는 일반 가사도 곡 길이에 맞춰 자동 싱크돼요."></textarea>
+        <div class="set-hint" id="addLyricsHint">가사를 비워두면 곡 제목·가수로 싱크 가사를 자동으로 검색해요.</div>
       </label>
       <div class="form-actions">
         <button type="button" class="btn btn-ghost btn-lg" id="addCancel">취소</button>
@@ -926,64 +741,63 @@ kbd{
 <div id="helpModal" class="modal-backdrop" hidden>
   <div class="modal-card help-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <button type="button" class="modal-x" id="helpClose" aria-label="닫기">✕</button>
-    <h2 id="helpTitle">🎤 네온 노래방 사용법</h2>
-    <div class="help-box">🎙 <b>실시간 마이크는 <code>https://</code> (예: Vercel) 또는 <code>http://localhost</code> 환경에서 동작합니다.</b> <code>file://</code>로 파일을 직접 열면 브라우저가 마이크를 막아요. 그때는 <b>가상 키보드</b>나 <b>데모(자동)</b> 모드로 화면과 채점을 그대로 체험해 보세요.</div>
+    <h2 id="helpTitle">🎤 네온 노래방 2.0 사용법</h2>
+    <div class="help-box">🎙 <b>실시간 마이크는 <code>https://</code> 또는 <code>http://localhost</code>에서 동작해요.</b> 막히면 <b>가상 키보드</b>·<b>데모(자동)</b> 모드로 체험해 보세요. 이어폰을 끼면 반주가 마이크에 섞이지 않아 채점이 더 정확해요.</div>
 
-    <h3>이렇게 불러요</h3>
+    <h3>🎤 자연스러운 노래방 채점 (보컬 분석 모드)</h3>
     <ul>
-      <li>목록에서 곡을 고르고 <b>▶ 부르기 시작</b>을 누르면 반주가 시작돼요.</li>
-      <li><b>샘플곡</b>(별빛 아래)은 가이드 멜로디가 있어요. 오른쪽에서 왼쪽으로 흐르는 <b>가이드 막대</b>에 목소리를 맞춰요. 막대 안(±0.5반음)이면 <b>PERFECT</b>, ±1.5반음 이내면 <b>GOOD</b>!</li>
-      <li>가사는 부르는 만큼 <b>네온 색으로 채워지고</b>, 아래에 다음 소절이 미리 보여요.</li>
-      <li><b>■ 그만 부르고 채점</b>을 누르면 최종 점수·등급(S/A/B/C)·정확도·최대 콤보가 나와요.</li>
+      <li>유튜브·금영·내 MR 반주는 <b>보컬 분석 모드</b>가 기본이에요. 가이드 막대 없이 실제 목소리를 분석해요.</li>
+      <li>점수 = <b>음정 안정도 30% · 음정 유지력 16% · 비브라토 11% · 성량 13% · 리듬감 10% · 발성률 20%</b>를 62~100점으로 환산하고 콤보 보너스(최대 3점)를 더해요. 목소리를 내고 부르면 자연스럽게 70~100점대가 나와요.</li>
+      <li>등급은 S(95↑)·A(88↑)·B(78↑)·C(62↑)·D예요. 결과 화면에 <b>음정 안정도·발성률·최고음·비브라토</b> 코멘트가 함께 나와요.</li>
+      <li>실시간 그래프의 <b>핑크 선</b>이 내 음정 궤적이고, 그래프 아래에 <b>내 음·음정(센트)·성량·발성률·비브라토</b>가 표시돼요.</li>
+      <li><b>🎼 가이드 멜로디</b>를 켜면 멜로디 데이터가 있는 곡(샘플곡·JSON 곡·일부 프리셋)에서 목표음 막대와 가이드 소리가 나와요. 끄면 보컬 분석 모드로 불러요.</li>
+      <li><b>🎚 옥타브 무시</b>를 켜면 가이드 채점에서 한 옥타브 높게/낮게 불러도 같은 음으로 인정하고, 그래프도 내 음역에 맞춰 접어서 보여줘요.</li>
     </ul>
 
-    <h3>➕ 곡 추가하기 — 필요한 노래만 담아요</h3>
+    <h3>🔍 금영 검색 · 자동 싱크 가사</h3>
     <ul>
-      <li>목록의 <b>곡 추가하기</b> 카드를 누르면 추가 방법을 고를 수 있어요. <b>MR 파일이 없어도 괜찮아요!</b></li>
-      <li><b>📺 유튜브 링크</b> — <code>youtube.com/watch?v=…</code>, <code>youtu.be/…</code>, <code>youtube.com/shorts/…</code> 링크를 넣으면 유튜브 반주가 재생되는 동안 실시간 마이크 음정 감지(현재 음이름·주파수·궤적 그래프)와 채점이 함께 돌아가요.</li>
-      <li><b>🎹 자체 반주(가사만)</b> — <b>감성 발라드 · 어쿠스틱 포크 · 신나는 댄스 · 트로트</b> 중 반주 스타일을 고르면, 가사만 넣어도 Web Audio 신스 반주(코드·베이스·드럼)가 곡 길이에 맞춰 흘러요.</li>
-      <li><b>🧩 JSON 가져오기</b> — AI(피클)가 만들어준 곡 JSON(멜로디 MIDI·타임스탬프·코드·가사)을 붙여넣으면 <b>가이드 막대 + 음정 채점 + 신스 반주</b>까지 완벽한 곡으로 추가돼요. 예시 JSON 버튼으로 형식을 바로 볼 수 있어요.</li>
-      <li><b>📁 내 MR 파일</b> — MP3 · M4A · WAV 반주 파일이 있을 때만 쓰는 선택 방법이에요.</li>
-      <li>가사는 일반 줄바꿈 가사도, <b><code>[mm:ss.xx]</code> LRC 타임스탬프 가사</b>도 지원해요. LRC는 소절 시작이 정확히 맞고, 단어 타임스탬프 <code>&lt;mm:ss.xx&gt;</code>도 인식해요. 일반 가사는 곡 길이에 맞춰 글자 수 비율로 자동 싱크돼요.</li>
-      <li>추가한 곡은 브라우저 <b>IndexedDB</b>에 저장돼 새로고침하거나 다시 열어도 목록에 그대로 남아요. 카드의 🗑 버튼으로 삭제할 수 있어요.</li>
-      <li><b>자유곡(유튜브·자체 반주·내 MR) 채점</b>은 가이드 없이 실제 목소리를 분석해요 — <b>음정 안정도 40% · 피치 유지도 22% · 성량 16% · 리듬감 12% · 참여도 10%</b> (+ 콤보 보너스 최대 5점). 결과 화면에서 항목별 점수를 확인할 수 있어요.</li>
-      <li>키 조절(−4~+4 반키)은 신스 반주·가이드·채점 기준에 바로 적용되고, 내 MR 파일은 오디오 피치 시프트로 적용돼요(유튜브 반주는 원곡 키로 재생). 반주 볼륨·가이드 볼륨·에코·모니터 설정도 모든 곡에서 그대로 동작해요.</li>
+      <li>곡 추가 → <b>금영 검색</b>에서 곡명·가수를 넣으면 금영 공식 노래방 채널의 유튜브 반주를 찾아요. [+ 추가] 또는 [예약]으로 담아요.</li>
+      <li>추가한 곡은 <b>LRCLIB</b>에서 싱크 가사(LRC)를 자동으로 검색해 붙여요. 못 찾으면 곡 추가의 가사 칸에 직접 붙여넣을 수 있어요.</li>
+      <li>유튜브 반주가 임베드 재생되지 않으면 자동으로 <b>내장 반주(신스)</b>로 전환돼요.</li>
     </ul>
 
-    <h3>유튜브 반주 사용 팁</h3>
+    <h3>📋 예약곡 & 연속 재생</h3>
     <ul>
-      <li><b>▶ 부르기 시작</b>을 누르면 유튜브 영상이 처음부터 재생되며 채점이 시작돼요. 자동 재생이 차단되면 영상의 ▶ 버튼을 직접 한 번 눌러 주세요.</li>
-      <li>유튜브 영상 컨트롤로 잠시 멈추면 채점도 함께 멈추고, 다시 재생하면 이어져요. 영상이 끝나면 자동으로 결과가 뜨고, 중간에 <b>■ 그만 부르고 채점</b>을 눌러도 돼요.</li>
-      <li>임베드(퍼가기)가 막힌 영상은 재생되지 않아요. 다른 반주 영상을 골라 주세요.</li>
-      <li><b>가사 싱크 조절</b> — 하단 가사 아래 <b>−0.5s / +0.5s / 0</b> 버튼으로 가사를 0.5초씩 당기거나 밀 수 있어요. 곡마다 조절값이 저장(IndexedDB)돼 다시 열어도 유지되고, <b>가사 숨기기</b>로 영상 속 가사만 보며 부를 수도 있어요.</li>
+      <li>곡 카드의 <b>[＋ 예약]</b>을 누르면 예약곡에 담겨요. 예약곡은 목록 위 패널에서 순서·삭제를 바꿀 수 있어요.</li>
+      <li>한 곡이 끝나면 채점 결과와 함께 <b>▶ 다음 예약곡</b> 버튼이 떠요. <b>자동 넘김</b>을 켜면 8초 뒤 다음 곡이 자동으로 시작돼요.</li>
+      <li>노래 중에는 오른쪽 위 <b>[➕ 예약]</b>으로 현재 곡을 앵콜 예약할 수 있어요.</li>
     </ul>
 
-    <h3>입력 모드 3가지</h3>
+    <h3>🎤 가사 & 싱크</h3>
     <ul>
-      <li><b>🎙 실제 마이크</b> — 자기상관 방식으로 기본주파수(F0)를 실시간 감지해요. 노이즈 게이트와 옥타브 점프 보정이 들어 있어요.</li>
-      <li><b>🎹 가상 키보드</b> — 마이크가 없어도 자판(<kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>T</kbd> <kbd>G</kbd> <kbd>Y</kbd> <kbd>H</kbd> <kbd>U</kbd> <kbd>J</kbd> <kbd>K</kbd> <kbd>O</kbd> <kbd>L</kbd> <kbd>P</kbd> <kbd>;</kbd>)나 화면 건반을 누르고 있으면 그 음정으로 노래해요.</li>
-      <li><b>🤖 데모(자동)</b> — 가상 목소리가 노래를 따라 불러요. 마이크 권한이 거부돼도 자동으로 이 모드로 전환돼 화면을 볼 수 있어요.</li>
+      <li>가사는 실제 노래방 자막처럼 <b>현재 줄이 크게 강조</b>되고 부르는 만큼 색이 차올라요. 위에 이전 줄, 아래에 다음 두 줄이 예고돼요.</li>
+      <li><b>가사 싱크 −0.5s / −0.1s / +0.1s / +0.5s / 0</b> 버튼으로 세밀하게 맞출 수 있고, 곡마다 조절값이 IndexedDB에 자동 저장돼요.</li>
+      <li><b>가사 숨기기</b>로 영상 속 자막만 보며 부를 수도 있어요.</li>
     </ul>
 
-    <h3>설정</h3>
+    <h3>🎧 에코 · 모니터 · 옥타브</h3>
     <ul>
-      <li><b>키 조절 −4 ~ +4 반키</b> — 내 음역대에 맞게 반주·가이드·채점 기준이 함께 이동해요.</li>
-      <li><b>반주 볼륨 · 가이드 멜로디 ON/OFF 및 볼륨</b> — 가이드 멜로디를 끄고 반주만 들으며 불러도 돼요.</li>
-      <li><b>마이크 모니터 · 에코</b> — 내 목소리를 이어폰·헤드폰으로 들을 수 있어요(스피커로 들으면 하울링 주의!).</li>
+      <li><b>마이크 모니터</b>를 켜면 내 목소리가 들려요. <b>에코</b>를 켜면 에코 양 슬라이더만큼 리버브가 붙어요.</li>
+      <li>🎧 <b>이어폰 권장</b> — 스피커로 모니터를 켜면 하울링(삐- 소리)이 생길 수 있어요.</li>
+      <li>키 조절(−4~+4)은 가이드·자체 반주·내 MR 곡에 적용돼요(유튜브 반주는 원곡 키 유지).</li>
     </ul>
 
-    <h3>단축키</h3>
+    <h3>입력 모드 & 단축키</h3>
     <ul>
-      <li><kbd>Space</kbd> 시작 / 그만 부르고 채점 &nbsp;·&nbsp; <kbd>Esc</kbd> 창 닫기</li>
+      <li><b>🎙 실제 마이크</b> — 자기상관 F0 감지 + 노이즈 게이트 + 옥타브 점프 보정.</li>
+      <li><b>🎹 가상 키보드</b> — 자판 <code>A W S E D F T G Y H U J K O L P ;</code> 또는 화면 건반을 누르고 있는 동안 그 음정으로 불러요.</li>
+      <li><b>🤖 데모(자동)</b> — 가상 목소리가 노래를 따라 불러요. 마이크 권한이 거부돼도 자동 전환돼요.</li>
+      <li><kbd>Space</kbd> 시작 / 그만 부르고 채점 · <kbd>Esc</kbd> 창 닫기</li>
     </ul>
 
-    <p class="help-privacy">🔒 목소리는 브라우저 안에서만 분석돼요. 서버로 전송하거나 저장·녹음하지 않아요. 인터넷 연결 없이 동작하는 단일 HTML 파일이고, 추가한 곡도 이 브라우저 안에만 저장돼요.</p>
+    <p class="help-privacy">🔒 목소리는 브라우저 안에서만 분석돼요. 서버로 전송하거나 저장·녹음하지 않아요. 추가한 곡·MR 파일·가사 싱크 값은 이 브라우저(IndexedDB)에만 저장돼요. 반주·가사 검색은 외부 서비스(YouTube 검색 서버·LRCLIB·YouTube)를 사용해요.</p>
   </div>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
+
 /* ===== songs.js ===== */
 'use strict';
 /* ============================================================
@@ -1443,6 +1257,8 @@ function buildYoutubeSong(rec) {
   song.lines = lyr.lines;
   song.hasLrc = lyr.hasLrc;
   song.lyricsOffset = clamp(Number(rec.lyricsOffset) || 0, LYRICS_OFFSET_MIN, LYRICS_OFFSET_MAX);
+  song.ky = rec.ky || '';
+  try { attachGuideToSong(song); } catch (e) {}
   return song;
 }
 function buildSynthSong(rec) {
@@ -1774,8 +1590,9 @@ function applyAudioSettings() {
     musicBus.gain.setTargetAtTime(settings.accVol, t, 0.03);
     guideBus.gain.setTargetAtTime(settings.guideOn ? settings.guideVol : 0, t, 0.03);
     micDry.gain.setTargetAtTime(settings.micMonitor ? 0.72 : 0, t, 0.04);
-    echoWet.gain.setTargetAtTime((settings.micMonitor && settings.echo) ? 0.5 : 0, t, 0.05);
-    echoFb.gain.setTargetAtTime((settings.micMonitor && settings.echo) ? 0.3 : 0, t, 0.05);
+    const eAmt = (settings.echoAmt != null ? settings.echoAmt : 0.4);
+    echoWet.gain.setTargetAtTime((settings.micMonitor && settings.echo) ? (0.22 + eAmt * 0.65) : 0, t, 0.05);
+    echoFb.gain.setTargetAtTime((settings.micMonitor && settings.echo) ? (0.12 + eAmt * 0.45) : 0, t, 0.05);
   } catch (e) {}
 }
 
@@ -2083,9 +1900,9 @@ function buildSongEvents(song) {
 /* ---------- look-ahead scheduler ---------- */
 let schedTimer = null, evIdx = 0;
 function scheduleTick() {
-  if (state.phase !== 'playing' || !state.song || state.song.audioType !== 'synth' || !ctx) return;
+  if (state.phase !== 'playing' || !state.song || !(state.song.audioType === 'synth' || state.synthFallback) || !ctx) return;
   const now = ctx.currentTime, horizon = now + 0.16, shift = settings.keyShift;
-  const evs = state.song.events || [];
+  const evs = (state.synthFallback && state.synthEvents) ? state.synthEvents : (state.song.events || []);
   while (evIdx < evs.length) {
     const ev = evs[evIdx];
     const when = state.startCtxTime + ev.t;
@@ -2271,7 +2088,7 @@ function pitchShiftBuffer(ac, buffer, semis) {
 /* ============================================================
    APP STATE & SETTINGS
    ============================================================ */
-const DEFAULT_SETTINGS = { inputMode: 'mic', keyShift: 0, accVol: 0.8, guideVol: 0.55, guideOn: true, micMonitor: false, echo: false };
+const DEFAULT_SETTINGS = { inputMode: 'mic', keyShift: 0, accVol: 0.8, guideVol: 0.55, guideOn: true, micMonitor: false, echo: false, octaveIgnore: true, echoAmt: 0.4, autoNext: true };
 let settings = Object.assign({}, DEFAULT_SETTINGS);
 const SETTINGS_KEY = 'neon-karaoke-settings-v1';
 
@@ -2298,10 +2115,13 @@ function loadSettings() {
     if (typeof p.micMonitor === 'boolean') settings.micMonitor = p.micMonitor;
     if (typeof p.echo === 'boolean') settings.echo = p.echo;
     if (typeof p.keyShift === 'number') settings.keyShift = 0; // 키는 곡마다 원키로 시작
+    if (typeof p.octaveIgnore === 'boolean') settings.octaveIgnore = p.octaveIgnore;
+    if (typeof p.echoAmt === 'number') settings.echoAmt = clamp(p.echoAmt, 0, 1);
+    if (typeof p.autoNext === 'boolean') settings.autoNext = p.autoNext;
   } catch (e) { /* ignore */ }
 }
 function saveSettings() {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ inputMode: settings.inputMode, accVol: settings.accVol, guideVol: settings.guideVol, guideOn: settings.guideOn, micMonitor: settings.micMonitor, echo: settings.echo })); } catch (e) {}
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ inputMode: settings.inputMode, accVol: settings.accVol, guideVol: settings.guideVol, guideOn: settings.guideOn, micMonitor: settings.micMonitor, echo: settings.echo, octaveIgnore: settings.octaveIgnore, echoAmt: settings.echoAmt, autoNext: settings.autoNext })); } catch (e) {}
 }
 
 /* ============================================================
@@ -2853,7 +2673,7 @@ function drawScene(t, dt, outMidi) {
   const song = state.song;
   if (!song) return;
   const playing = state.phase === 'playing';
-  const guide = song.scoring !== 'free';
+  const guide = isGuideSong();
   const shift = settings.keyShift;
   const range = computeRange(song, shift);
   const lo = range.lo, hi = range.hi, span = Math.max(6, hi - lo);
@@ -2864,6 +2684,8 @@ function drawScene(t, dt, outMidi) {
   layout.ready = true; layout.W = W; layout.H = H; layout.nowX = nowX; layout.pxPerSec = pxPerSec;
   layout.lo = lo; layout.hi = hi; layout.padY = padY; layout.laneH = (H - padY * 2) / span;
   layout.yOf = m => H - padY - (m - lo) * layout.laneH;
+  const foldOn = (!guide) || settings.octaveIgnore;
+  const py = m => layout.yOf(foldOn ? foldToVisible(m, lo, hi) : clamp(m, lo, hi));
 
   // semitone lanes
   c.save();
@@ -2884,7 +2706,7 @@ function drawScene(t, dt, outMidi) {
 
   if (guide) {
     // piano-roll target bars flowing right → left
-    const notes = song.notes, sc = state.sc;
+    const notes = notesOf(song), sc = state.sc;
     const activeIdx = sc ? sc.noteIdx : -1;
     const tMin = t - 0.6, tMax = t + ahead + 0.4;
     for (let i = 0; i < notes.length; i++) {
@@ -2954,7 +2776,7 @@ function drawScene(t, dt, outMidi) {
       const ok = p.midi != null && age <= maxAge && age >= -0.08;
       if (!ok) { prevOk = false; continue; }
       const x = nowX - (t - p.t) * pxPerSec;
-      const y = layout.yOf(clamp(p.midi, lo, hi));
+      const y = py(p.midi);
       if (prevOk && trail[i - 1].midi != null && (p.t - trail[i - 1].t) < 0.12) c.lineTo(x, y);
       else c.moveTo(x, y);
       prevOk = true;
@@ -2972,8 +2794,8 @@ function drawScene(t, dt, outMidi) {
       const alpha = clamp(1 - age / maxAge, 0, 1);
       c.globalAlpha = 0.25 + alpha * 0.75;
       c.strokeStyle = b.judge === 'PERFECT' ? '#8bffb5' : b.judge === 'GOOD' ? '#ffdf66' : b.judge === 'MISS' ? '#ff6b8a' : '#ff7ad9';
-      const x1 = nowX - (t - a.t) * pxPerSec, y1 = layout.yOf(clamp(a.midi, lo, hi));
-      const x2 = nowX - (t - b.t) * pxPerSec, y2 = layout.yOf(clamp(b.midi, lo, hi));
+      const x1 = nowX - (t - a.t) * pxPerSec, y1 = py(a.midi);
+      const x2 = nowX - (t - b.t) * pxPerSec, y2 = py(b.midi);
       c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
     }
     c.restore();
@@ -3003,7 +2825,7 @@ function drawScene(t, dt, outMidi) {
 
   // pitch cursor
   if ((playing || state.phase === 'ended') && outMidi != null) {
-    const y = layout.yOf(clamp(outMidi, lo, hi));
+    const y = py(outMidi);
     const judge = state.sc ? state.sc.liveJudge : 'IDLE';
     const col = judge === 'PERFECT' ? '#8bffb5' : judge === 'GOOD' ? '#ffdf66' : judge === 'MISS' ? '#ff6f91' : '#ff7ad9';
     const pulse = 1 + Math.sin(performance.now() / 140) * 0.12;
@@ -3355,11 +3177,11 @@ function updateReadyOverlay() {
   if (settings.inputMode === 'mic') hint = micReady ? '🎙 마이크 연결됨 — 시작 후 목소리를 내면 음정이 그려져요.' : '시작을 누르면 마이크 권한을 요청해요. 거부되면 데모(자동) 모드로 진행돼요.';
   else if (settings.inputMode === 'keyboard') hint = '🎹 자판(A~;)이나 화면 건반을 누르고 있는 동안 그 음정으로 노래해요.';
   else hint = '🤖 데모(자동) 모드 — 가상 목소리가 노래를 따라 불러요.';
-  if (song.scoring === 'free') hint += ' 가이드 없이 내 목소리 분석(음정·유지도·성량·리듬)으로 채점해요.';
+  if (!isGuideSong()) hint += (song.guideCap ? ' 🎼 가이드를 켜면 목표음에 맞춰 채점해요.' : ' 가이드 없이 내 목소리 분석(음정 안정도·발성률·성량·비브라토)으로 채점해요.');
   else hint += ' 가이드 막대(±1.5반음)에 목소리를 맞춰 보세요.';
   if (song.audioType === 'youtube') hint += ' 유튜브 영상이 준비됐어요 — ▶ 부르기 시작을 누르세요.';
   $('#readyHint').textContent = hint;
-  $('#readyKicker').textContent = song.scoring === 'free' ? '🎤 자유곡 무대 준비 완료' : '🎤 무대 준비 완료';
+  $('#readyKicker').textContent = isGuideSong() ? '🎤 가이드 무대 준비 완료' : '🎤 보컬 채점 무대 준비 완료';
 }
 async function selectSong(song) {
   if (!song) return;
@@ -3415,6 +3237,7 @@ function resetToReady() {
   state.phase = 'ready';
   state.sc = newScoring();
   state.trail = [];
+  state.synthFallback = false; state._gIdx = 0; state._freeCenter = null;
   particles.length = 0;
   resetPitchState();
   resetLyricsUI();
@@ -3461,6 +3284,7 @@ async function startSong() {
   try { if (ctx.state !== 'running') await ctx.resume(); } catch (e) {}
   state.busy = true;
   const song = state.song;
+  state.synthFallback = false; state.synthEvents = null; state._freeCenter = null; state._gIdx = 0;
   try {
     // input check: real mic may fail → friendly fallback to demo
     if (settings.inputMode === 'mic' && !micReady) {
@@ -3522,8 +3346,9 @@ async function startSong() {
       ytPlayFromStart();
       if (state.ytWaitTimer) clearTimeout(state.ytWaitTimer);
       state.ytWaitTimer = setTimeout(() => {
-        if (state.phase === 'playing' && state.ytWaiting) showYtWaiting('영상이 자동으로 재생되지 않으면\n유튜브 화면의 ▶ 버튼을 한 번 눌러 주세요');
+        if (state.phase === 'playing' && state.ytWaiting) showYtWaiting('영상이 자동으로 재생되지 않으면\n유튜브 화면의 ▶ 버튼을 눌러 주세요. 잠시 후 내장 반주로 자동 전환돼요.');
       }, 5000);
+      setTimeout(() => { if (state.song === song && state.phase === 'playing' && !state.synthFallback && yt.state !== 1) startSynthFallback(song); }, 8500);
     } else if (song.audioType === 'buffer') {
       state.startCtxTime = now + 0.12;
       state.duration = bufferForPlayback.duration;
@@ -3541,6 +3366,8 @@ async function startSong() {
       scheduleTick();
     }
     updateHud(0);
+    consumeQueue(song.id);
+    renderQueue();
   } catch (e) {
     console.error(e);
     toast('재생을 시작하지 못했어요: ' + (e && e.message ? e.message : '알 수 없는 오류'));
@@ -3631,6 +3458,7 @@ function goHome() {
   kb.activeMidi = null;
   resetPitchState();
   renderSongGrid();
+  renderQueue();
   try { syncSettingsUI(); } catch (e) {}
   try { window.scrollTo(0, 0); } catch (e) {}
 }
@@ -3748,12 +3576,13 @@ function syncSettingsUI() {
   $('#inputModeHint').textContent = hints[settings.inputMode] || hints.mic;
   $$('[data-toggle]').forEach(b => {
     const k = b.dataset.toggle;
-    const on = k === 'guide' ? settings.guideOn : k === 'monitor' ? settings.micMonitor : settings.echo;
+    const on = k === 'guide' ? settings.guideOn : k === 'monitor' ? settings.micMonitor : k === 'echo' ? settings.echo : settings.octaveIgnore;
     b.classList.toggle('on', on);
     const bb = b.querySelector('b');
     if (bb) bb.textContent = on ? 'ON' : 'OFF';
-    if (k === 'guide') b.classList.toggle('is-disabled', !!(song && song.scoring !== 'guide'));
+    if (k === 'guide') b.classList.toggle('is-disabled', !!(song && song.scoring !== 'guide' && !song.guideCap));
   });
+  if ($('#echoAmt')) { const evv = Math.round((settings.echoAmt != null ? settings.echoAmt : 0.4) * 100); $('#echoAmt').value = evv; if ($('#echoAmtVal')) $('#echoAmtVal').textContent = evv + '%'; }
   $('#accVol').value = Math.round(settings.accVol * 100);
   $('#accVolVal').textContent = Math.round(settings.accVol * 100) + '%';
   $('#guideVol').value = Math.round(settings.guideVol * 100);
@@ -3775,10 +3604,11 @@ function syncSettingsUI() {
     $('#singSub').textContent = sub.join(' · ');
     let tag;
     if (song.scoring === 'guide') tag = '🎼 가이드 멜로디';
-    else if (song.source === 'youtube') tag = '📺 유튜브 반주 · 자유곡';
-    else if (song.source === 'buffer') tag = '🎤 내 MR · 자유곡';
-    else if (song.source === 'synth') tag = '🎹 자체 반주 · 자유곡';
-    else tag = '🎤 자유곡';
+    else if (song.guideCap && settings.guideOn) tag = '🎼 가이드 멜로디 모드';
+    else if (song.source === 'youtube') tag = '📺 유튜브 반주 · 보컬 채점';
+    else if (song.source === 'buffer') tag = '🎤 내 MR · 보컬 채점';
+    else if (song.source === 'synth') tag = '🎹 자체 반주 · 보컬 채점';
+    else tag = '🎤 보컬 채점';
     $('#modeTag').textContent = tag;
     if (state.screen === 'sing' && state.phase === 'ready') updateReadyOverlay();
   }
@@ -3985,14 +3815,15 @@ function setupStaticOptions() {
   ps.value = 'ballad';
 }
 function switchAddTab(tab) {
-  if (['youtube', 'synth', 'json', 'file'].indexOf(tab) < 0) tab = 'youtube';
+  if (['ky', 'youtube', 'synth', 'json', 'file'].indexOf(tab) < 0) tab = 'ky';
   addTab = tab;
   $$('#addTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  ['youtube', 'synth', 'json', 'file'].forEach(t => { const p = $('#tab-' + t); if (p) p.hidden = (t !== tab); });
+  ['ky', 'youtube', 'synth', 'json', 'file'].forEach(t => { const p = $('#tab-' + t); if (p) p.hidden = (t !== tab); });
   const isJson = tab === 'json';
-  $('#addCommonFields').hidden = isJson;
-  $('#addLyricsField').hidden = isJson;
-  $('#addSave').textContent = isJson ? '🧩 JSON 곡 저장하기' : '💾 저장하고 목록에 추가';
+  const isKy = tab === 'ky';
+  if ($('#addCommonFields')) $('#addCommonFields').hidden = isJson || isKy;
+  if ($('#addLyricsField')) $('#addLyricsField').hidden = isJson || isKy;
+  if ($('#addSave')) { $('#addSave').hidden = isKy; $('#addSave').textContent = isJson ? '🧩 JSON 곡 저장하기' : '💾 저장하고 목록에 추가'; }
   updateAddLyricsHint();
 }
 function resetAddForm() {
@@ -4010,9 +3841,9 @@ function resetAddForm() {
 function openAddModal() {
   ensureAudio();
   resetAddForm();
-  switchAddTab('youtube');
+  switchAddTab('ky');
   openModal($('#addSongModal'));
-  setTimeout(() => { try { $('#addTitleInput').focus(); } catch (e) {} }, 280);
+  setTimeout(() => { try { ($('#kyQuery') || $('#addTitleInput')).focus(); } catch (e) {} }, 280);
 }
 function updateAddLyricsHint() {
   const el = $('#addLyricsHint');
@@ -4070,6 +3901,7 @@ function sampleSongAsJson() {
 async function handleAddSubmit(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (addBusy) return;
+  if (addTab === 'ky') return;
   try {
     if (addTab === 'json') { await submitJsonSong(); return; }
     const title = $('#addTitleInput').value.trim();
@@ -4087,6 +3919,7 @@ async function handleAddSubmit(ev) {
       const saved = await dbPut(rec);
       const song = buildYoutubeSong(rec);
       userSongs.unshift(song);
+      if (!lyricsText.trim()) { try { autoMatchLyrics(song, { silent: false }); } catch (e) {} }
       renderSongGrid();
       closeModal($('#addSongModal'));
       resetAddForm();
@@ -4222,6 +4055,8 @@ function bindEvents() {
   // song grid (delegated)
   const grid = $('#songGrid');
   grid.addEventListener('click', ev => {
+    const qbtn = ev.target.closest('.song-queue');
+    if (qbtn) { ev.stopPropagation(); toggleQueue(qbtn.dataset.queue); return; }
     const del = ev.target.closest('.song-del');
     if (del) { ev.stopPropagation(); askDelete(findSongById(del.dataset.del)); return; }
     if (ev.target.closest('#addCard')) { openAddModal(); return; }
@@ -4333,6 +4168,1192 @@ function bindEvents() {
 }
 
 /* ============================================================
+   V2.0 MODULE — 금영 검색 · LRCLIB 싱크가사 · 보컬 채점 2.0 ·
+   예약곡 큐 · KTV 자막 · 옥타브 무시 · 에코/모니터
+   ============================================================ */
+const PRESET_META = {
+  'preset-spyair-samurai-heart': { bpm: 182, ky: 'KY.43372' },
+  'preset-spyair-orange': { bpm: 172, ky: 'KY.75928' },
+  'preset-higedan-shukumei': { bpm: 92, ky: 'KY.44442' },
+  'preset-higedan-pretender': { bpm: 92, ky: 'KY.44438' },
+  'preset-novelbright-walking': { bpm: 172, ky: 'KY.44686' },
+  'preset-mongol800-chiisana': { bpm: 140, ky: 'KY.41422' },
+  'preset-bigbang-haruharu': { bpm: 120, ky: 'KY.83751' },
+  'preset-bigbang-sunset': { bpm: 128, ky: 'KY.83886' },
+  'preset-parkwankyu-chunnyeon': { bpm: 72, ky: 'KY.6048' },
+  'preset-thenuts-babo': { bpm: 78, ky: 'KY.64438' },
+  'preset-woodz-drowning': { bpm: 111, ky: 'KY.80979' }
+};
+
+const PRESET_MELODY = {
+  'preset-novelbright-walking': {
+    bpm: 172, offset: 3.5,
+    phrases: {
+      verse: [[0,1,64,"あ"],[1,1,66,"さ"],[2,1,68,"の"],[3,1,69,"ひ"],[4,2,71,"か"],[6,1,69,"り"],[7,1,68,"に"],[8,1,66,"め"],[9,1,64,"を"],[10,1,66,"さ"],[12,2,68,"まし"],[14,2,66,"て"]],
+      verse2: [[0,1,64,"君"],[1,1,66,"と"],[2,1,68,"歩"],[3,1,69,"く"],[4,2,71,"こ"],[6,1,69,"の"],[7,1,68,"道"],[8,1,66,"を"],[9,1,64,"ずっ"],[10,1,66,"と"],[12,2,68,"一緒"],[14,2,66,"に"]],
+      chorus: [[0,1,71,"鏡"],[1,1,72,"に"],[2,1,74,"映る"],[3,1,76,"自分"],[4,2,74,"が"],[6,1,72,"徐々"],[7,1,71,"に"],[8,1,69,"魔法"],[9,1,71,"が"],[10,1,74,"かかっ"],[12,2,76,"たよう"],[14,2,74,"に"]],
+      chorus2: [[0,1,71,"歩"],[1,1,74,"き"],[2,1,76,"出"],[3,1,78,"そう"],[4,2,76,"明"],[6,1,74,"日"],[7,1,72,"へ"],[8,1,71,"と"],[9,1,69,"一"],[10,1,71,"緒"],[12,2,74,"に"],[14,2,71,"行こう"]]
+    }
+  },
+  'preset-woodz-drowning': {
+    bpm: 111, offset: 9.0,
+    phrases: {
+      verse: [[0,1,63,"I'm"],[1,1,65,"drown-"],[2,3,68,"ing"],[5,1,65,"in"],[6,1,63,"the"],[7,1,61,"rain"],[8,2,63,"to-"],[10,1,65,"night"],[11,1,63,"hold"],[12,1,61,"me"],[13,1,58,"close"],[14,2,56,"now"]],
+      verse2: [[0,1,63,"I'm"],[1,1,65,"fall-"],[2,3,68,"ing"],[5,1,65,"through"],[6,1,63,"the"],[7,1,61,"end-"],[8,2,63,"less"],[10,1,65,"night"],[11,1,63,"stay"],[12,1,61,"with"],[13,1,58,"me"],[14,2,56,"now"]],
+      chorus: [[0,1,70,"Oh"],[1,1,72,"I'm"],[2,3,75,"drown-"],[5,1,73,"ing"],[6,1,72,"it's"],[7,1,70,"rain-"],[8,2,68,"ing"],[10,1,70,"all"],[11,1,68,"day"],[12,1,65,"I"],[13,1,68,"can't"],[14,2,63,"breathe"]],
+      chorus2: [[0,1,70,"Oh"],[1,1,72,"I'm"],[2,3,75,"fall-"],[5,1,73,"ing"],[6,1,72,"it's"],[7,1,70,"pour-"],[8,2,68,"ing"],[10,1,70,"all"],[11,1,72,"night"],[12,1,70,"hold"],[13,1,68,"me"],[14,2,63,"tight"]]
+    }
+  }
+};
+
+function attachGuideToSong(song) {
+  if (!song) return;
+  const meta = PRESET_META[song.id];
+  if (meta && !song.ky) song.ky = meta.ky;
+  const mel = PRESET_MELODY[song.id];
+  if (song.guideNotes) return;
+  song.guideNotes = []; song.guideCap = false;
+  if (!mel || !(song.duration > 10)) return;
+  const spb = 60 / mel.bpm, dur = song.duration, order = ['verse', 'verse2', 'chorus', 'chorus2'];
+  const notes = [];
+  let t = mel.offset, idx = 0;
+  while (t + 16 * spb <= dur + 0.01) {
+    const sec = order[idx % 4], arr = mel.phrases[sec] || [];
+    arr.forEach(n => {
+      const st = t + n[0] * spb, d = n[1] * spb;
+      notes.push({ t: st, end: st + d, dur: d, midi: n[2], syl: n[3] || '♪', line: idx });
+    });
+    t += 16 * spb; idx++;
+  }
+  notes.sort((a, b) => a.t - b.t);
+  song.guideNotes = notes;
+  song.guideCap = notes.length > 0;
+}
+
+function notesOf(song) {
+  if (!song) return [];
+  if (song.scoring === 'guide') return song.notes || [];
+  if (song.guideCap && settings.guideOn) return song.guideNotes || [];
+  return [];
+}
+function isGuideSong() {
+  const song = state.song;
+  return !!(song && (song.scoring === 'guide' || (song.guideCap && settings.guideOn)));
+}
+function computeRange(song, shift) {
+  const freeMode = !isGuideSong() || !(song && (song.scoring === 'guide' ? (song.notes || []) : notesOf(song)).length);
+  if (!song || freeMode) {
+    let center = 64;
+    if (PITCH.outMidi != null && state.phase === 'playing') {
+      if (state._freeCenter == null) state._freeCenter = PITCH.outMidi;
+      state._freeCenter = state._freeCenter * 0.985 + PITCH.outMidi * 0.015;
+    }
+    if (state._freeCenter != null) center = state._freeCenter;
+    const lo = Math.round(center - 9);
+    return { lo, hi: lo + 18 };
+  }
+  const notes = song.scoring === 'guide' ? (song.notes || []) : notesOf(song);
+  let lo = Math.min.apply(null, notes.map(n => n.midi)) + shift - 3;
+  let hi = Math.max.apply(null, notes.map(n => n.midi)) + shift + 3;
+  if (hi - lo < 13) { const mid = (lo + hi) / 2; lo = Math.round(mid - 6.5); hi = lo + 13; }
+  return { lo, hi };
+}
+function foldToVisible(m, lo, hi) {
+  if (m == null) return null;
+  let x = m;
+  let guard = 0;
+  while (x < lo && guard++ < 4) x += 12;
+  while (x > hi && guard++ < 8) x -= 12;
+  return (x >= lo && x <= hi) ? x : clamp(m, lo, hi);
+}
+function octaveFoldSemi(diff) {
+  let d = ((diff % 12) + 12) % 12;
+  if (d > 6) d -= 12;
+  return d;
+}
+
+/* ============================================================
+   QUEUE (예약곡)
+   ============================================================ */
+const QUEUE_KEY = 'neon-karaoke-queue-v2';
+let queue = [];
+let autoNextTimer = null;
+function loadQueue() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    if (Array.isArray(arr)) queue = arr.filter(id => typeof id === 'string' && findSongById(id));
+  } catch (e) { queue = []; }
+}
+function saveQueue() { try { localStorage.setItem(QUEUE_KEY, JSON.stringify(queue)); } catch (e) {} }
+function isQueued(id) { return queue.indexOf(id) >= 0; }
+function enqueue(id) { if (!id || isQueued(id)) return; queue.push(id); saveQueue(); renderQueue(); renderSongGrid(); }
+function dequeue(id) { const i = queue.indexOf(id); if (i < 0) return; queue.splice(i, 1); saveQueue(); renderQueue(); renderSongGrid(); }
+function consumeQueue(id) { const i = queue.indexOf(id); if (i < 0) return; queue.splice(i, 1); saveQueue(); renderQueue(); }
+function toggleQueue(id) {
+  if (!id) return;
+  const s = findSongById(id);
+  if (isQueued(id)) { dequeue(id); toast('예약을 취소했어요' + (s ? ': ' + s.title : ''), 2000); }
+  else { enqueue(id); toast('📋 예약했어요' + (s ? ': ' + s.title : ''), 2000); }
+}
+function moveQueueFirst(id) {
+  const i = queue.indexOf(id); if (i <= 0) return;
+  queue.splice(i, 1); queue.unshift(id); saveQueue(); renderQueue(); renderSongGrid();
+}
+function renderQueue() {
+  const build = (el) => {
+    if (!el) return;
+    el.innerHTML = '';
+    if (!queue.length) {
+      el.innerHTML = '<span class="queue-empty">곡 카드의 [＋ 예약]을 눌러 예약곡을 담아보세요</span>';
+      return;
+    }
+    queue.forEach((id, i) => {
+      const s = findSongById(id); if (!s) return;
+      const item = document.createElement('div');
+      item.className = 'queue-item' + (i === 0 ? ' first' : '');
+      item.innerHTML = '<span class="qi-idx">' + (i === 0 ? '다음' : (i + 1)) + '</span><span class="qi-title"></span>' +
+        (i > 0 ? '<button type="button" class="qi-btn up" data-qid="' + escapeHtml(id) + '" title="맨 앞으로" aria-label="맨 앞으로">↑</button>' : '') +
+        '<button type="button" class="qi-btn rm" data-qid="' + escapeHtml(id) + '" aria-label="예약 취소">✕</button>';
+      item.querySelector('.qi-title').textContent = s.title;
+      el.appendChild(item);
+    });
+  };
+  build($('#queueList'));
+  build($('#singQueueList'));
+  if ($('#queueCount')) $('#queueCount').textContent = queue.length + '곡';
+  if ($('#singQueueCount')) $('#singQueueCount').textContent = queue.length + '곡';
+  const btn = $('#singQueueBtn');
+  if (btn && state.song) {
+    const q = isQueued(state.song.id);
+    btn.classList.toggle('on', q);
+    btn.textContent = q ? '✓ 예약됨' : '➕ 예약';
+  }
+}
+function clearAutoNext() { if (autoNextTimer) { clearInterval(autoNextTimer); autoNextTimer = null; } }
+function startAutoNextCountdown(sec) {
+  clearAutoNext();
+  const end = performance.now() + sec * 1000;
+  const el = $('#resCountdown');
+  const tick = () => {
+    const remain = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+    if (el) el.textContent = remain > 0 ? (remain + '초 뒤 다음 예약곡이 자동으로 시작돼요 · 자동 넘김 ON') : '다음 곡 시작!';
+    if (remain <= 0) { clearAutoNext(); startNextQueued(); }
+  };
+  tick();
+  autoNextTimer = setInterval(tick, 250);
+}
+async function startNextQueued() {
+  clearAutoNext();
+  hideResult();
+  if (!queue.length) return;
+  const id = queue.shift();
+  saveQueue(); renderQueue(); renderSongGrid();
+  const song = findSongById(id);
+  if (!song) { startNextQueued(); return; }
+  try { await selectSong(song); } catch (e) {}
+  if (state.song === song && state.phase === 'ready') { try { await startSong(); } catch (e) {} }
+}
+
+/* ============================================================
+   GUARDED EXTERNAL FETCH / 금영·유튜브 검색 (CORS 검증된 엔드포인트 우선)
+   ============================================================ */
+function fetchJsonT(url, ms) {
+  return new Promise((resolve, reject) => {
+    let ctrl = null;
+    try { if ('AbortController' in window) ctrl = new AbortController(); } catch (e) {}
+    const timer = setTimeout(() => { try { if (ctrl) ctrl.abort(); } catch (e) {} reject(new Error('timeout')); }, ms || 8000);
+    fetch(url, ctrl ? { signal: ctrl.signal } : undefined)
+      .then(r => { clearTimeout(timer); if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+      .then(v => { clearTimeout(timer); resolve(v); }, e => { clearTimeout(timer); reject(e); });
+  });
+}
+const SEARCH_SOURCES = [
+  { type: 'piped', base: 'https://pipedapi.ducks.party' },
+  { type: 'invidious', base: 'https://yt.chocolatemoo53.com' },
+  { type: 'piped', base: 'https://pipedapi.kavin.rocks' },
+  { type: 'invidious', base: 'https://inv.nadeko.net' },
+  { type: 'piped', base: 'https://pipedapi.adminforge.de' },
+  { type: 'invidious', base: 'https://invidious.jing.rocks' },
+  { type: 'invidious', base: 'https://yewtu.be' },
+  { type: 'piped', base: 'https://pipedapi.leptons.xyz' }
+];
+function normPipedItems(d) {
+  const items = (d && d.items) || [];
+  return items.filter(v => v && typeof v.url === 'string' && v.url.indexOf('/watch?v=') === 0)
+    .map(v => ({ videoId: v.url.slice(9).split('&')[0], title: v.title || '', duration: Number(v.duration) || 0, author: v.uploaderName || '' }));
+}
+function normInvidiousItems(d) {
+  return (Array.isArray(d) ? d : []).filter(v => v && v.videoId)
+    .map(v => ({ videoId: v.videoId, title: v.title || '', duration: Number(v.lengthSeconds) || 0, author: v.author || '' }));
+}
+function karaokeScore(r, query) {
+  const t = r.title || '', a = r.author || '';
+  let s = 0;
+  if (/KY\s*\.?\s*\d{3,6}/i.test(t)) s += 6;
+  if (/금영|KY\s*Karaoke|KY KARAOKE/i.test(a + ' ' + t)) s += 8;
+  if (/노래방|karaoke|반주/i.test(t)) s += 2;
+  if (/태진|TJ\s*Karaoke|TJ노래방/i.test(t + ' ' + a)) s -= 14;
+  if (/악보영상|\[멜로디제거\]|\[코러스\]/.test(t)) s -= 4;
+  if (/\[남자키\]|\[여자키\]/.test(t)) s -= 1;
+  if (r.duration && r.duration < 60) s -= 10;
+  if (r.duration > 600) s -= 4;
+  String(query || '').split(/\s+/).forEach(w => { if (w.length >= 2 && t.indexOf(w) >= 0) s += 1; });
+  return s;
+}
+async function searchKaraoke(query) {
+  const q = encodeURIComponent(query + ' 금영 노래방');
+  for (let i = 0; i < SEARCH_SOURCES.length; i++) {
+    const src = SEARCH_SOURCES[i];
+    try {
+      let list;
+      if (src.type === 'piped') {
+        const d = await fetchJsonT(src.base + '/search?q=' + q + '&filter=videos', 7500);
+        list = normPipedItems(d);
+      } else {
+        const d = await fetchJsonT(src.base + '/api/v1/search?q=' + q + '&type=video', 7500);
+        list = normInvidiousItems(d);
+      }
+      const scored = list.filter(r => r.videoId && r.title)
+        .map(r => { r._score = karaokeScore(r, query); return r; })
+        .filter(r => r._score > 0)
+        .sort((a, b) => b._score - a._score)
+        .slice(0, 8);
+      if (scored.length) return { results: scored, source: src.base };
+    } catch (e) { /* try next source */ }
+  }
+  return { results: [], source: '' };
+}
+function parseKaraokeTitle(raw, query) {
+  const kyMatch = raw.match(/KY\.?\s*(\d{4,6})/i);
+  let s = String(raw || '')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\(KY\.?\s*\d+\)/gi, ' ')
+    .replace(/\/\s*KY[^/]*$/i, ' ')
+    .replace(/금영노래방|금영|노래방|반주|karaoke|MR/gi, ' ')
+    .replace(/\s+/g, ' ').trim();
+  let title = s, artist = '';
+  const dash = s.indexOf(' - ');
+  if (dash > 0) { title = s.slice(0, dash).trim(); artist = s.slice(dash + 3).trim(); }
+  artist = artist.replace(/\s*\([^)]*\)\s*$/g, '').replace(/\s*\([^)]*\)\s*$/g, '').trim();
+  title = title.replace(/\s*\([^)]*\)\s*$/g, '').trim();
+  if (!title) title = query;
+  if (!artist) {
+    const flatTitle = title.replace(/\s+/g, '');
+    const rest = String(query || '').split(/\s+/).filter(w => w && flatTitle.indexOf(w.replace(/\s+/g, '')) < 0);
+    artist = rest.join(' ') || '가수 미상';
+  }
+  if (/가수 미상|KY Karaoke|노래방/i.test(artist)) artist = '가수 미상';
+  return { title: title.slice(0, 80), artist: artist.slice(0, 60), ky: kyMatch ? ('KY.' + kyMatch[1]) : '' };
+}
+let kyLastResults = [], kySearching = false;
+function kySetStatus(t) { const el = $('#kyStatus'); if (el) el.textContent = t; }
+function renderKyResults(list, query) {
+  const box = $('#kyResults'); if (!box) return;
+  box.innerHTML = '';
+  kyLastResults = list.map(r => ({ r, parsed: parseKaraokeTitle(r.title, query) }));
+  kyLastResults.forEach((entry, idx) => {
+    const r = entry.r, p = entry.parsed;
+    const exists = userSongs.some(s => s.ytId === r.videoId);
+    const row = document.createElement('div'); row.className = 'ky-result';
+    row.innerHTML = '<img class="ky-thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/' + encodeURIComponent(r.videoId) + '/mqdefault.jpg">' +
+      '<div class="ky-info"><div class="ky-rt"></div><div class="ky-rm"><span class="ky-ky"></span> <span class="ky-extra"></span></div></div>' +
+      '<div class="ky-btns"><button type="button" class="ky-add' + (exists ? ' done' : '') + '" data-kidx="' + idx + '">' + (exists ? '✓ 추가됨' : '＋ 추가') + '</button>' +
+      '<button type="button" class="ky-q" data-kidx="' + idx + '">📋 예약</button></div>';
+    row.querySelector('.ky-rt').textContent = p.title + ' — ' + p.artist;
+    row.querySelector('.ky-ky').textContent = p.ky ? ('금영 ' + p.ky) : '금영 반주 후보';
+    row.querySelector('.ky-extra').textContent = (r.duration ? '· ' + fmtTime(r.duration) + ' ' : '') + '· ' + r.author + ' · ' + r.title;
+    box.appendChild(row);
+  });
+}
+async function doKySearch() {
+  const inp = $('#kyQuery'); if (!inp) return;
+  const query = inp.value.trim();
+  if (!query) { kySetStatus('곡명이나 가수 이름을 입력해 주세요. 예: 아이유 밤편지'); return; }
+  if (kySearching) return;
+  kySearching = true;
+  const btn = $('#kySearchBtn'); if (btn) btn.disabled = true;
+  const box = $('#kyResults'); if (box) box.innerHTML = '';
+  kySetStatus('🔎 금영 노래방 반주를 찾는 중이에요…');
+  let res = { results: [], source: '' };
+  try { res = await searchKaraoke(query); } catch (e) {}
+  kySearching = false; if (btn) btn.disabled = false;
+  if (!res.results.length) {
+    kySetStatus('금영 반주를 찾지 못했어요. 곡명·가수를 바꿔 다시 검색하거나, [📺 유튜브 링크] 탭에 링크를 직접 붙여넣어 주세요.');
+    return;
+  }
+  kySetStatus('금영 반주 후보 ' + res.results.length + '개를 찾았어요. [+ 추가] 또는 [📋 예약]을 눌러 담아요.');
+  renderKyResults(res.results, query);
+}
+async function addKyResult(idx, alsoQueue) {
+  const entry = kyLastResults[idx]; if (!entry) return null;
+  const r = entry.r, p = entry.parsed;
+  let song = userSongs.find(s => s.ytId === r.videoId) || null;
+  if (song) {
+    if (alsoQueue) { enqueue(song.id); toast('📋 이미 목록에 있어요 — 예약곡에 담았어요: ' + song.title, 2600); }
+    else toast('이미 목록에 있어요: ' + song.title, 2200);
+    return song;
+  }
+  const rec = {
+    id: newId('y'), source: 'youtube', ytId: r.videoId,
+    url: 'https://www.youtube.com/watch?v=' + r.videoId,
+    title: p.title, artist: p.artist, keyPc: 0, lyricsText: '',
+    duration: r.duration || 0, ky: p.ky || '', kySum: r.title, createdAt: Date.now()
+  };
+  const saved = await dbPut(rec);
+  song = buildYoutubeSong(rec);
+  userSongs.unshift(song);
+  if (alsoQueue) enqueue(song.id);
+  else renderSongGrid();
+  const rows = $$('#kyResults .ky-result');
+  if (rows[idx]) {
+    const btn = rows[idx].querySelector('.ky-add');
+    if (btn) { btn.textContent = '✓ 추가됨'; btn.classList.add('done'); }
+  }
+  kySetStatus('“' + song.title + '”을(를) ' + (alsoQueue ? '예약곡에 담았어요. ' : '추가했어요. ') + '싱크 가사를 자동으로 찾는 중이에요…');
+  autoMatchLyrics(song, { silent: false });
+  return song;
+}
+
+/* ============================================================
+   LRCLIB 자동 싱크 가사 검색
+   ============================================================ */
+function normLrcKey(s) { return String(s || '').toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^0-9a-z가-힣ぁ-んァ-ヶー]/g, ''); }
+async function fetchLrcFor(song) {
+  const rec = song && song.rec;
+  if (!rec) return null;
+  if (rec.lyricsText && /\[\d{1,3}:\d{2}/.test(rec.lyricsText)) return { text: rec.lyricsText, synced: true, cached: true };
+  const title = String(rec.title || song.title || '').trim();
+  const artist = String(rec.artist || song.artist || '').trim();
+  const dur = Number(rec.duration || song.duration || 0);
+  const cleanArtist = artist.replace(/\s*\([^)]*\)\s*$/g, '').trim();
+  const cleanTitle = title.replace(/\s*\([^)]*\)\s*$/g, '').trim();
+  if (dur > 20 && cleanArtist && cleanTitle && !/가수 미상/.test(cleanArtist)) {
+    try {
+      const u = 'https://lrclib.net/api/get?artist_name=' + encodeURIComponent(cleanArtist) + '&track_name=' + encodeURIComponent(cleanTitle) + '&duration=' + Math.round(dur);
+      const d = await fetchJsonT(u, 6500);
+      if (d && d.syncedLyrics) return { text: d.syncedLyrics, synced: true };
+    } catch (e) { /* fall through to search */ }
+  }
+  const terms = [];
+  const pushTerm = v => { v = String(v || '').trim(); if (v && terms.indexOf(v) < 0) terms.push(v); };
+  if (!/가수 미상/.test(cleanArtist)) pushTerm(cleanTitle + ' ' + cleanArtist);
+  pushTerm(cleanTitle + ' ' + artist);
+  pushTerm(cleanTitle);
+  pushTerm(title);
+  const tt = normLrcKey(cleanTitle);
+  for (let ti = 0; ti < terms.length; ti++) {
+    try {
+      const list = await fetchJsonT('https://lrclib.net/api/search?q=' + encodeURIComponent(terms[ti]), 7500);
+      if (!Array.isArray(list) || !list.length) continue;
+      let best = null, bestScore = -1e9;
+      list.forEach(d => {
+        if (!d || d.instrumental || (!d.syncedLyrics && !d.plainLyrics)) return;
+        let sc = d.syncedLyrics ? 6 : -6;
+        const nt = normLrcKey(d.trackName);
+        if (nt && tt && (nt.indexOf(tt) >= 0 || tt.indexOf(nt) >= 0)) sc += 5;
+        const na = normLrcKey(d.artistName), ta = normLrcKey(cleanArtist + ' ' + artist);
+        if (na && ta && (ta.indexOf(na) >= 0 || na.indexOf(na.split(' ')[0]) >= 0)) sc += 3;
+        if (dur > 20 && d.duration) {
+          const dd = Math.abs(Number(d.duration) - dur);
+          sc += dd <= 4 ? 4 : dd <= 12 ? 1 : (dd > 45 ? -6 : 0);
+        }
+        if (sc > bestScore) { bestScore = sc; best = d; }
+      });
+      if (best && bestScore >= 4) return best.syncedLyrics ? { text: best.syncedLyrics, synced: true, duration: best.duration } : { text: best.plainLyrics, synced: false, duration: best.duration };
+    } catch (e) { /* try next term */ }
+  }
+  return null;
+}
+async function autoMatchLyrics(song, opts) {
+  if (!song || !song.rec) return false;
+  if (song._lrcTried) return false;
+  song._lrcTried = true;
+  let res = null;
+  try { res = await fetchLrcFor(song); } catch (e) {}
+  if (!res || !res.text) {
+    if (!opts || !opts.silent) toast('🎵 가사를 자동으로 찾지 못했어요. 곡을 다시 추가할 때 가사 칸에 직접 붙여넣을 수 있어요.', 3600);
+    return false;
+  }
+  const rec = song.rec;
+  rec.lyricsText = res.text;
+  rec.lrcAuto = true;
+  if (res.synced) rec.hasLrc = true;
+  try { await dbPut(rec); } catch (e) {}
+  song.lyricsText = res.text;
+  const dur = song.duration || rec.duration || 0;
+  const lyr = parseLyrics(res.text, dur > 0 ? dur : 180);
+  song.lines = lyr.lines; song.hasLrc = lyr.hasLrc;
+  song._lyrChars = null;
+  if (state.song === song) {
+    lyricState.lineIdx = -2; lyricState.spans = []; lyricState.activeLine = null;
+    if (state.phase === 'ready' || state.screen !== 'sing') preparePreviewLyrics(); else refreshLyricsNow();
+    try { syncSettingsUI(); } catch (e) {}
+  }
+  renderSongGrid();
+  if (!opts || !opts.silent) {
+    toast(res.synced ? ('🎤 싱크 가사를 자동으로 붙였어요 — ' + song.title) : ('📝 가사를 불러왔어요 (일반 가사 자동 싱크) — ' + song.title), 2800);
+  }
+  return true;
+}
+
+/* ============================================================
+   VOCAL SCORING 2.0 (natural karaoke vocal analysis)
+   ============================================================ */
+function newScoring() {
+  return {
+    noteIdx: 0, curAcc: 0, curW: 0, curPerfect: 0, curGood: 0,
+    sumVal: 0, sumW: 0, combo: 0, maxCombo: 0,
+    nPerfect: 0, nGood: 0, nMiss: 0,
+    perfectFrames: 0, goodFrames: 0, missFrames: 0,
+    goodStreak: 0, badStreak: 0,
+    curJudgement: null, liveJudge: 'IDLE', curNote: null,
+    voicedW: 0, totalW: 0, qualSum: 0, powerSum: 0,
+    segOn: false, segDur: 0, segLastT: -99, segLastPitch: 0, segPitchSum: 0, segPitchSq: 0, segN: 0,
+    holdWeighted: 0, holdTotal: 0, longestHold: 0,
+    onsets: 0, lastOnsetT: -99, prevVoiced: false, lastVoicedMidi: null,
+    firstVoicedT: null, lastVoicedT: null,
+    buckets: new Float32Array(240),
+    vibTime: 0, vibSegs: 0, vibCycles: 0, longSegs: 0,
+    highMidi: null, lowMidi: null, rmsPeak: 0,
+    segCross: 0, segLastSign: 0
+  };
+}
+function closeSeg(sc) {
+  if (!sc.segOn) return;
+  sc.segOn = false;
+  const dur = sc.segDur;
+  if (dur >= 0.16 && sc.segN > 0) {
+    const mean = sc.segPitchSum / sc.segN;
+    const varr = Math.max(0, sc.segPitchSq / sc.segN - mean * mean);
+    const std = Math.sqrt(varr);
+    const steady = clamp(1 - std / 0.62, 0, 1);
+    const holdScore = steady * (dur >= 0.3 ? 1 : 0.62);
+    sc.holdWeighted += holdScore * dur;
+    sc.holdTotal += dur;
+    if (dur > sc.longestHold) sc.longestHold = dur;
+    if (dur >= 0.6) {
+      sc.longSegs++;
+      const cycles = sc.segCross / 2;
+      const rate = cycles / Math.max(0.35, dur);
+      if (cycles >= 1.2 && rate >= 3.0 && rate <= 9.5) { sc.vibSegs++; sc.vibCycles += cycles; sc.vibTime += dur; }
+    }
+  }
+}
+function freeRaw(sc) {
+  const intonation = sc.voicedW > 0 ? clamp(sc.qualSum / sc.voicedW, 0, 1) : 0;
+  const hold = sc.holdTotal > 0 ? clamp(sc.holdWeighted / sc.holdTotal, 0, 1) : 0;
+  const power = sc.voicedW > 0 ? clamp(sc.powerSum / sc.voicedW, 0, 1) : 0;
+  const vibrato = sc.longSegs > 0 ? clamp((sc.vibSegs / sc.longSegs) * 1.15, 0, 1) : (sc.holdTotal > 1.2 ? 0.35 : 0.2);
+  let rateScore = 0, even = 0;
+  const span = (sc.firstVoicedT != null && sc.lastVoicedT != null) ? Math.max(1, sc.lastVoicedT - sc.firstVoicedT) : 0;
+  if (span > 0) {
+    const noteRate = sc.onsets / span;
+    rateScore = clamp(1 - Math.abs(noteRate - 1.5) / 1.55, 0, 1);
+    const nb = Math.max(1, Math.min(sc.buckets.length, Math.floor(sc.lastVoicedT / 2.5) + 1));
+    let mean = 0;
+    for (let b = 0; b < nb; b++) mean += Math.min(1, sc.buckets[b] / 2.5);
+    mean /= nb;
+    let v = 0;
+    for (let b = 0; b < nb; b++) { const d = Math.min(1, sc.buckets[b] / 2.5) - mean; v += d * d; }
+    const sd = Math.sqrt(v / nb);
+    even = clamp(1 - sd * 1.55, 0, 1);
+  }
+  const rhythm = 0.5 * rateScore + 0.5 * even;
+  const rawPart = sc.totalW > 0 ? sc.voicedW / sc.totalW : 0;
+  const participation = clamp(rawPart / 0.55, 0, 1);
+  return { intonation, hold, power, vibrato, rhythm, participation, rawPart, rateScore, even };
+}
+function freeMetrics(sc) {
+  const r = freeRaw(sc);
+  const highNote = sc.highMidi != null ? midiToName(Math.round(sc.highMidi)) : '—';
+  if (!(sc.voicedW > 0.8) || r.rawPart < 0.035) {
+    return { intonation: 0, hold: 0, power: 0, vibrato: 0, rhythm: 0, participation: Math.round(r.rawPart * 100), participationNorm: 0, base: 0, bonus: 0, score: 0, rateScore: 0, even: 0, highNote, vibRatio: 0, vibSegs: sc.vibSegs, longSegs: sc.longSegs, noVoice: true };
+  }
+  const quality = 0.30 * r.intonation + 0.16 * r.hold + 0.11 * r.vibrato + 0.13 * r.power + 0.10 * r.rhythm + 0.20 * r.participation;
+  const bonus = Math.min(3, sc.maxCombo * 0.08);
+  const base = 62 + 38 * quality;
+  const score = clamp(Math.round(base + bonus), 0, 100);
+  return {
+    intonation: r.intonation * 100, hold: r.hold * 100, power: r.power * 100, vibrato: r.vibrato * 100,
+    rhythm: r.rhythm * 100, participation: clamp(Math.round(r.rawPart * 100), 0, 100), participationNorm: r.participation * 100,
+    base, bonus, score, rateScore: r.rateScore, even: r.even, highNote, vibRatio: sc.vibTime > 0 && sc.holdTotal > 0 ? sc.vibTime / sc.holdTotal : 0,
+    vibSegs: sc.vibSegs, longSegs: sc.longSegs, noVoice: false
+  };
+}
+function gradeOf(score) { return score >= 95 ? 'S' : score >= 88 ? 'A' : score >= 78 ? 'B' : score >= 62 ? 'C' : 'D'; }
+function tickFreeScoring(t, dt, pitchMidi, rms) {
+  const sc = state.sc;
+  sc.totalW += dt;
+  let judge = 'IDLE';
+  if (pitchMidi != null) {
+    const dev = Math.abs(pitchMidi - Math.round(pitchMidi));
+    const q = clamp(1.06 - dev * 1.35, 0, 1);
+    const rawRms = Math.max(rms || 0, 1e-5);
+    if (rawRms > sc.rmsPeak) sc.rmsPeak = rawRms;
+    const ps = clamp(Math.log(rawRms / 0.004) / Math.log(26), 0, 1);
+    sc.voicedW += dt;
+    sc.qualSum += q * dt;
+    sc.powerSum += ps * dt;
+    if (dev <= 0.2) { judge = 'PERFECT'; sc.perfectFrames += dt; }
+    else if (dev <= 0.4) { judge = 'GOOD'; sc.goodFrames += dt; }
+    else { judge = 'MISS'; sc.missFrames += dt; }
+    const cont = sc.segOn && (t - sc.segLastT) <= 0.1 && Math.abs(pitchMidi - sc.segLastPitch) <= 0.9;
+    if (cont) {
+      sc.segDur += dt; sc.segPitchSum += pitchMidi * dt; sc.segPitchSq += pitchMidi * pitchMidi * dt; sc.segN += dt;
+    } else {
+      closeSeg(sc);
+      sc.segOn = true; sc.segDur = dt; sc.segPitchSum = pitchMidi * dt; sc.segPitchSq = pitchMidi * pitchMidi * dt; sc.segN = dt;
+      sc.segCross = 0; sc.segLastSign = 0;
+    }
+    if (sc.segOn && sc.segDur >= 0.45) {
+      const mean = sc.segPitchSum / sc.segN;
+      const delta = pitchMidi - mean;
+      if (Math.abs(delta) >= 0.07) {
+        const sign = delta > 0 ? 1 : -1;
+        if (sc.segLastSign !== 0 && sign !== sc.segLastSign) sc.segCross++;
+        sc.segLastSign = sign;
+      }
+    }
+    sc.segLastT = t; sc.segLastPitch = pitchMidi;
+    if (!sc.prevVoiced || (sc.lastVoicedMidi != null && Math.abs(pitchMidi - sc.lastVoicedMidi) > 0.85)) {
+      if (t - sc.lastOnsetT > 0.14) { sc.onsets++; sc.lastOnsetT = t; }
+    }
+    sc.lastVoicedMidi = pitchMidi; sc.prevVoiced = true;
+    if (sc.firstVoicedT == null) sc.firstVoicedT = t;
+    sc.lastVoicedT = t;
+    if (sc.highMidi == null || pitchMidi > sc.highMidi) sc.highMidi = pitchMidi;
+    if (sc.lowMidi == null || pitchMidi < sc.lowMidi) sc.lowMidi = pitchMidi;
+    const b = clamp(Math.floor(t / 2.5), 0, sc.buckets.length - 1);
+    sc.buckets[b] += dt;
+    if (judge === 'PERFECT' || judge === 'GOOD') {
+      sc.goodStreak += dt; sc.badStreak = 0;
+      const nc = Math.floor(sc.goodStreak / 0.45);
+      if (nc > sc.combo) {
+        sc.combo = nc; if (nc > sc.maxCombo) sc.maxCombo = nc;
+        sc.nGood++;
+        if (nc >= 2 && nc % 3 === 0) flashJudge(judge, sc.combo);
+      }
+    } else {
+      sc.goodStreak = 0; sc.badStreak += dt;
+      if (sc.badStreak > 0.4 && sc.combo > 0) { sc.combo = 0; badWarning(); sc.badStreak = 0.15; }
+    }
+    sc.curJudgement = judge;
+    sc.liveJudge = judge;
+  } else {
+    if (sc.segOn && (t - sc.segLastT) > 0.1) closeSeg(sc);
+    sc.prevVoiced = false;
+    sc.goodStreak = 0; sc.badStreak += dt;
+    if (sc.badStreak > 0.4 && sc.combo > 0) { sc.combo = 0; badWarning(); sc.badStreak = 0.15; }
+    sc.curJudgement = null;
+    sc.liveJudge = 'IDLE';
+  }
+}
+function tickGuideScoring(t, dt, pitchMidi) {
+  const sc = state.sc, notes = notesOf(state.song), shift = settings.keyShift;
+  while (sc.noteIdx < notes.length && t >= notes[sc.noteIdx].end) {
+    finalizeNote(notes[sc.noteIdx], sc);
+    sc.noteIdx++;
+    sc.curAcc = 0; sc.curW = 0; sc.curPerfect = 0; sc.curGood = 0;
+  }
+  const cur = sc.noteIdx < notes.length ? notes[sc.noteIdx] : null;
+  sc.curNote = cur;
+  sc.curJudgement = null;
+  if (!cur || t < cur.t) { sc.liveJudge = 'IDLE'; return; }
+  let val = 0, judge = 'MISS';
+  if (pitchMidi != null) {
+    let diff = pitchMidi - (cur.midi + shift);
+    if (settings.octaveIgnore) diff = octaveFoldSemi(diff);
+    diff = Math.abs(diff);
+    if (diff <= 0.5) { val = 1; judge = 'PERFECT'; sc.perfectFrames += dt; }
+    else if (diff <= 1.5) { val = 0.72; judge = 'GOOD'; sc.goodFrames += dt; }
+    else sc.missFrames += dt;
+  } else sc.missFrames += dt;
+  sc.curAcc += val * dt; sc.curW += dt;
+  sc.sumVal += val * dt; sc.sumW += dt;
+  sc.curJudgement = judge;
+  sc.liveJudge = judge;
+}
+
+/* ============================================================
+   SETTINGS TOGGLE (guide / octave / monitor / echo)
+   ============================================================ */
+function toggleSetting(name) {
+  const k = (name === 'guide' || name === 'guideOn') ? 'guide' : (name === 'monitor' || name === 'micMonitor') ? 'monitor' : (name === 'echo') ? 'echo' : (name === 'octave' || name === 'octaveIgnore') ? 'octave' : null;
+  if (!k) return;
+  const song = state.song;
+  if (k === 'guide') {
+    if (song && song.scoring !== 'guide' && !song.guideCap) { toast('🎼 가이드 멜로디는 멜로디 데이터가 있는 곡(샘플곡·JSON·일부 프리셋)에서만 켤 수 있어요. 이 곡은 보컬 채점 모드로 불러요.', 3200); return; }
+    settings.guideOn = !settings.guideOn;
+    if (song && song.scoring !== 'guide' && song.guideCap) {
+      if (state.phase === 'playing') {
+        state.sc = newScoring(); state.trail = []; state._gIdx = 0;
+        toast(settings.guideOn ? '🎼 가이드 멜로디 모드로 전환 — 목표음에 맞춰 불러 보세요!' : '🎤 보컬 채점 모드로 전환 — 자유롭게 불러 보세요!', 2600);
+      } else if (state.screen === 'sing' && state.phase === 'ready') {
+        resetToReady();
+      }
+    }
+  } else if (k === 'monitor') {
+    settings.micMonitor = !settings.micMonitor;
+  } else if (k === 'echo') {
+    settings.echo = !settings.echo;
+  } else if (k === 'octave') {
+    settings.octaveIgnore = !settings.octaveIgnore;
+  }
+  applyAudioSettings();
+  syncSettingsUI();
+  saveSettings();
+  if (k === 'monitor' && settings.micMonitor) {
+    if (settings.inputMode === 'mic' && !micReady) { try { startMic(); } catch (e) {} }
+    toast('🎙 마이크 모니터 ON — 🎧 이어폰·헤드폰 권장! 스피커로 켜면 하울링(삐- 소리)이 생길 수 있어요.', 3400);
+  }
+  if (k === 'monitor' && !settings.micMonitor) toast('🎙 마이크 모니터 OFF', 1800);
+  if (k === 'echo' && settings.echo) toast(settings.micMonitor ? ('✨ 에코 ON — 에코 양 ' + Math.round(settings.echoAmt * 100) + '%') : '✨ 에코를 켰어요 — 마이크 모니터를 함께 켜야 내 목소리에 에코가 들려요', 2600);
+  if (k === 'echo' && !settings.echo) toast('✨ 에코 OFF', 1600);
+  if (k === 'octave') toast(settings.octaveIgnore ? '🎚 옥타브 무시 ON — 한 옥타브 높게/낮게 불러도 같은 음으로 인정해요' : '🎚 옥타브 무시 OFF — 정확한 옥타브로 채점해요', 2400);
+}
+
+/* ============================================================
+   KTV STYLE LYRICS (current line karaoke sweep + prev/next lines)
+   ============================================================ */
+function lyricCharsOf(line) {
+  const out = [];
+  (line.syls || []).forEach(s => {
+    const chars = Array.from(String(s.txt || ''));
+    const n = chars.length; if (!n) return;
+    const span = Math.max(0.06, s.end - s.start);
+    chars.forEach((ch, i) => out.push({ ch, start: s.start + span * (i / n), end: s.start + span * ((i + 1) / n) }));
+  });
+  return out;
+}
+function buildLyricLine(el, line, animate) {
+  if (!el) return;
+  el.innerHTML = '';
+  lyricState.spans = [];
+  if (!line) return;
+  const chars = lyricCharsOf(line);
+  if (!chars.length) { el.textContent = line.text || ''; return; }
+  const frag = document.createDocumentFragment();
+  chars.forEach(c => {
+    const sp = document.createElement('span');
+    sp.className = 'ch'; sp.textContent = c.ch;
+    sp.dataset.s = String(c.start); sp.dataset.e = String(c.end);
+    sp.style.setProperty('--p', '0');
+    frag.appendChild(sp); lyricState.spans.push(sp);
+  });
+  el.appendChild(frag);
+  if (animate) { el.classList.remove('line-pop'); void el.offsetWidth; el.classList.add('line-pop'); }
+}
+function resetLyricsUI() {
+  lyricState.lineIdx = -2; lyricState.spans = []; lyricState.activeLine = null;
+  ['#lyricsPrev', '#lyricsCur', '#lyricsNext', '#lyricsNext2'].forEach(id => { const el = $(id); if (el) el.innerHTML = ''; });
+}
+function preparePreviewLyrics() {
+  const curEl = $('#lyricsCur'), nxtEl = $('#lyricsNext'), prevEl = $('#lyricsPrev'), nxt2El = $('#lyricsNext2');
+  if (!curEl) return;
+  lyricState.lineIdx = -2; lyricState.spans = []; lyricState.activeLine = null;
+  if (prevEl) prevEl.textContent = '';
+  curEl.classList.remove('line-pop');
+  const lines = (state.song && state.song.lines) || [];
+  if (lines.length) {
+    buildLyricLine(curEl, lines[0], false);
+    lyricState.spans.forEach(sp => { sp.classList.remove('on'); sp.style.setProperty('--p', '0'); });
+    if (nxtEl) nxtEl.textContent = lines.length > 1 ? lines[1].text : '';
+    if (nxt2El) nxt2El.textContent = lines.length > 2 ? lines[2].text : '';
+  } else {
+    curEl.innerHTML = '<span class="inst-note">🎤 자유곡 — 마음껏 불러 보세요</span>';
+    lyricState.lineIdx = -3;
+    if (nxtEl) nxtEl.textContent = (state.song && state.song.scoring === 'free') ? '가사를 넣으면 소절이 흐르며 채워져요' : '';
+    if (nxt2El) nxt2El.textContent = '';
+  }
+}
+function showNoLyricsMessage() {
+  const curEl = $('#lyricsCur'); if (!curEl) return;
+  curEl.innerHTML = '<span class="inst-note">🎤 자유곡 — 마음껏 불러 보세요</span>';
+  lyricState.lineIdx = -3; lyricState.spans = []; lyricState.activeLine = null;
+  const nxtEl = $('#lyricsNext'), prevEl = $('#lyricsPrev'), nxt2El = $('#lyricsNext2');
+  if (prevEl) prevEl.textContent = '';
+  if (nxtEl) nxtEl.textContent = '';
+  if (nxt2El) nxt2El.textContent = '';
+}
+function updateLyrics(t) {
+  const song = state.song;
+  if (!song) return;
+  const lines = song.lines || [];
+  const curEl = $('#lyricsCur'), prevEl = $('#lyricsPrev'), nxtEl = $('#lyricsNext'), nxt2El = $('#lyricsNext2');
+  if (!curEl) return;
+  if (!lines.length) {
+    if (lyricState.lineIdx !== -3) {
+      lyricState.lineIdx = -3; lyricState.spans = []; lyricState.activeLine = null;
+      if (prevEl) prevEl.textContent = '';
+      curEl.innerHTML = '<span class="inst-note">🎤 자유곡 — 마음껏 불러 보세요</span>';
+      if (nxtEl) nxtEl.textContent = (song.scoring === 'free') ? '가사를 넣으면 소절이 흐르며 채워져요' : '';
+      if (nxt2El) nxt2El.textContent = '';
+    }
+    return;
+  }
+  const lyrOff = getLyricsOffset(song);
+  if (lyrOff) t = Math.max(0, t - lyrOff);
+  let ai = -1, ni = -1;
+  for (let i = 0; i < lines.length; i++) {
+    if (t >= lines[i].start - 0.55 && t <= lines[i].end + 0.45) { ai = i; break; }
+    if (t < lines[i].start - 0.55) { ni = i; break; }
+  }
+  if (ai >= 0) {
+    const line = lines[ai];
+    if (lyricState.lineIdx !== ai) {
+      lyricState.lineIdx = ai; lyricState.activeLine = line;
+      if (prevEl) prevEl.textContent = ai > 0 ? lines[ai - 1].text : '';
+      buildLyricLine(curEl, line, true);
+      if (nxtEl) nxtEl.textContent = ai + 1 < lines.length ? lines[ai + 1].text : '';
+      if (nxt2El) nxt2El.textContent = ai + 2 < lines.length ? lines[ai + 2].text : '';
+    }
+    for (let i = 0; i < lyricState.spans.length; i++) {
+      const sp = lyricState.spans[i];
+      const st = Number(sp.dataset.s), en = Number(sp.dataset.e);
+      if (t >= st) {
+        const p = clamp((t - st) / Math.max(0.05, en - st), 0, 1);
+        sp.classList.add('on');
+        sp.style.setProperty('--p', p.toFixed(3));
+      } else if (sp.classList.contains('on')) {
+        sp.classList.remove('on'); sp.style.setProperty('--p', '0');
+      }
+    }
+  } else {
+    if (ni < 0) ni = lines.length;
+    const key = -100 - ni;
+    if (lyricState.lineIdx !== key) {
+      lyricState.lineIdx = key; lyricState.spans = []; lyricState.activeLine = null;
+      if (prevEl) prevEl.textContent = ni > 0 ? lines[Math.min(ni - 1, lines.length - 1)].text : '';
+      const label = (ni === 0) ? '♪ 인트로 ♪' : '♪ 간주 ♪';
+      curEl.innerHTML = '<span class="inst-note">' + label + '</span>';
+      curEl.classList.remove('line-pop'); void curEl.offsetWidth; curEl.classList.add('line-pop');
+      if (nxtEl) nxtEl.textContent = ni < lines.length ? lines[ni].text : '';
+      if (nxt2El) nxt2El.textContent = ni + 1 < lines.length ? lines[ni + 1].text : '';
+    }
+  }
+}
+
+/* ============================================================
+   LIVE PITCH READOUT + GUIDE TONE SCHEDULER
+   ============================================================ */
+function updateReadouts() {
+  const roNote = $('#roNote'); if (!roNote) return;
+  const ro = PITCH.outMidi;
+  roNote.textContent = ro != null ? midiToName(ro) : '—';
+  const ce = $('#roCents');
+  if (ro != null) {
+    const dev = Math.round((ro - Math.round(ro)) * 100);
+    ce.textContent = (dev > 0 ? '+' : '') + dev + '¢';
+    ce.className = Math.abs(dev) <= 20 ? 'ok' : Math.abs(dev) <= 40 ? 'mid' : 'off';
+  } else { ce.textContent = '—'; ce.className = ''; }
+  const vol = $('#roVol'); if (vol) vol.style.width = Math.round(clamp(PITCH.rms / 0.12, 0, 1) * 100) + '%';
+  const sc = state.sc;
+  if (sc) {
+    const v = $('#roVoiced'); if (v) v.textContent = sc.totalW > 0.3 ? Math.round(clamp(sc.voicedW / sc.totalW, 0, 1) * 100) + '%' : '0%';
+    const vib = $('#roVib'); if (vib) vib.textContent = sc.vibSegs > 0 ? ('🎵 ' + sc.vibSegs) : (sc.longestHold > 0.9 ? '…' : '—');
+  }
+  const gt = $('#guideTag');
+  if (gt) {
+    const song = state.song;
+    if (isGuideSong()) gt.textContent = '🎼 가이드 ON';
+    else if (song && song.guideCap) gt.textContent = '🎼 가이드 OFF';
+    else gt.textContent = '🎤 보컬 채점';
+  }
+}
+function scheduleGuideTones(t) {
+  if (!isGuideSong() || !ctx) return;
+  const song = state.song;
+  if (!song || song.audioType === 'synth') return;
+  const notes = notesOf(song);
+  if (!notes.length) return;
+  if (state._gIdx == null) state._gIdx = 0;
+  if (state._gIdx > 0 && notes[state._gIdx - 1] && t < notes[state._gIdx - 1].t - 0.5) state._gIdx = 0;
+  while (state._gIdx < notes.length && notes[state._gIdx].t <= t + 0.12) {
+    const n = notes[state._gIdx++];
+    if (n.end < t - 0.05) continue;
+    if (!settings.guideOn || settings.guideVol <= 0.001) continue;
+    const when = ctx.currentTime + Math.max(0.012, n.t - t);
+    playGuide(when, n.midi + settings.keyShift, Math.min(n.dur, Math.max(0.08, n.end - n.t)), 0.85);
+  }
+}
+
+/* ============================================================
+   OVERRIDES: demoSing / tickPlaying / finishSong / selectSong
+   ============================================================ */
+function demoSing(t) {
+  const song = state.song;
+  if (!song) return { raw: null, clarity: 0, rms: 0 };
+  if (isGuideSong() && notesOf(song).length) {
+    const notes = notesOf(song), shift = settings.keyShift;
+    const sc = state.sc;
+    let idx = sc ? sc.noteIdx : 0;
+    while (idx < notes.length && t >= notes[idx].end) idx++;
+    if (idx >= notes.length) return { raw: null, clarity: 0, rms: 0 };
+    const n = notes[idx];
+    if (t < n.t) return { raw: null, clarity: 0, rms: 0 };
+    const r = hashCode(idx + 1);
+    if (r < 0.055) return { raw: null, clarity: 0, rms: 0 };
+    const detune = r < 0.14 ? 0.95 : (hashCode(idx + 77) - 0.5) * 0.44;
+    const vib = Math.sin(t * Math.PI * 2 * 5.4) * 0.05;
+    return { raw: n.midi + shift + detune + vib, clarity: 0.95, rms: 0.075 };
+  }
+  const beatIdx = Math.floor(t / 0.5);
+  if (hashCode(beatIdx + 3) < 0.12) return { raw: null, clarity: 0, rms: 0 };
+  const scale = [0, 2, 4, 5, 7, 9, 11];
+  const deg = Math.floor(hashCode(beatIdx + 11) * 12);
+  const oct = deg >= 7 ? 72 : 60;
+  const pc = scale[deg % 7];
+  const frac = (hashCode(beatIdx + 23) - 0.5) * 0.5;
+  const vib = Math.sin(t * Math.PI * 2 * 5.2) * 0.06;
+  return { raw: oct + pc + frac + vib, clarity: 0.9, rms: 0.07 };
+}
+function tickPlaying(dt) {
+  const song = state.song;
+  if (!song || !state.sc || !ctx) return;
+  const sc = state.sc;
+  let t = 0, active = true, dur = state.duration || 0;
+  if (song.audioType === 'youtube' && !state.synthFallback) {
+    const playingNow = yt.state === 1;
+    if (state.ytWaiting && playingNow) {
+      state.ytWaiting = false; hideYtWaiting();
+      if (state.ytWaitTimer) { clearTimeout(state.ytWaitTimer); state.ytWaitTimer = null; }
+    }
+    active = playingNow;
+    t = ytCurrentTime();
+    dur = yt.duration || song.duration || dur;
+    if (dur > 0) state.duration = dur;
+    if (playingNow && dur > 0 && t >= dur - 0.08) { finishSong(true); return; }
+  } else {
+    t = ctx.currentTime - state.startCtxTime;
+    if (dur > 0 && t >= dur - 0.02) { finishSong(true); return; }
+  }
+  const dtScore = clamp(dt, 0.001, 0.05);
+  const inp = getInputPitch(t);
+  const outMidi = trackerUpdate(inp.raw, inp.clarity, dt, inp.rms);
+  if (active) {
+    if (isGuideSong()) tickGuideScoring(t, dtScore, outMidi);
+    else tickFreeScoring(t, dtScore, outMidi, inp.rms != null ? inp.rms : PITCH.rms);
+    state.trail.push({ t, midi: outMidi, judge: sc.liveJudge });
+    while (state.trail.length && t - state.trail[0].t > TRAIL_MAX_AGE + 0.2) state.trail.shift();
+  } else {
+    sc.liveJudge = 'IDLE';
+  }
+  scheduleGuideTones(t);
+  updateHud(t);
+  updateReadouts();
+  updateLyrics(Math.max(0, t));
+  drawScene(t, dt, outMidi);
+  state.lastT = t;
+}
+function finishSong(natural) {
+  if (state.phase !== 'playing' || !state.song) return;
+  const song = state.song;
+  const sc = state.sc || newScoring();
+  if (!isGuideSong()) closeSeg(sc);
+  state.phase = 'ended';
+  stopAudio();
+  $('#countdown').classList.remove('show');
+  let res;
+  if (!isGuideSong()) {
+    const m = freeMetrics(sc);
+    res = {
+      free: true, isMR: true, songTitle: song.title, source: song.source, natural,
+      score: m.score, grade: gradeOf(m.score),
+      accuracy: Math.round(m.intonation), hold: Math.round(m.hold), power: Math.round(m.power), vibrato: Math.round(m.vibrato),
+      rhythm: Math.round(m.rhythm), participation: m.participation, participationNorm: Math.round(m.participationNorm || 0),
+      highNote: m.highNote, vibSegs: m.vibSegs || 0, longSegs: m.longSegs || 0,
+      maxCombo: sc.maxCombo, bonus: +m.bonus.toFixed(1), voicedW: sc.voicedW,
+      hasLyrics: !!(song.lines && song.lines.length), noVoice: !!m.noVoice,
+    };
+  } else {
+    const g = guideMetrics(sc);
+    res = {
+      free: false, isMR: false, songTitle: song.title, source: song.source, natural,
+      score: g.score, grade: gradeOf(g.score), accuracy: Math.round(g.accuracy),
+      maxCombo: sc.maxCombo, nPerfect: sc.nPerfect, nGood: sc.nGood, nMiss: sc.nMiss,
+      bonus: +g.bonus.toFixed(1), hasLyrics: !!(song.lines && song.lines.length),
+    };
+  }
+  state.lastResult = res;
+  showResult(res);
+}
+async function selectSong(song) {
+  if (!song) return;
+  ensureAudio();
+  if (state.busy) return;
+  if (song.audioType === 'buffer' && !song.decoded) {
+    state.busy = true;
+    toast('⏳ 반주 파일을 불러오는 중…', 1800);
+    try { await ensureSongDecoded(song); }
+    catch (e) { console.warn(e); toast('이 곡의 오디오를 불러오지 못했어요. 곡을 삭제하고 다시 추가해 주세요.', 3600); state.busy = false; return; }
+    state.busy = false;
+  }
+  stopAudio();
+  state.synthFallback = false;
+  state.song = song;
+  state.duration = song.duration || 0;
+  state.phase = 'ready';
+  state._freeCenter = null;
+  state._gIdx = 0;
+  song._lrcTried = song._lrcTried || false;
+  settings.keyShift = 0;
+  enterSing();
+  resetToReady();
+  renderQueue();
+  if (song.source === 'youtube' && (!song.lines || !song.lines.length) && !song._lrcTried) {
+    autoMatchLyrics(song, { silent: true });
+  }
+}
+function commentFor(res) {
+  if (!res.free) {
+    const s = res.score;
+    if (s >= 95) return '가수 데뷔 각! 무대를 완전히 삼켰어요 🎤✨';
+    if (s >= 90) return '완벽에 가까운 무대! 앵콜 소리가 들려요 👏';
+    if (s >= 80) return '정말 멋졌어요! 조금만 더 다듬으면 90점대!';
+    if (s >= 70) return '안정적인 노래였어요. 다음엔 더 높이 가 봐요!';
+    if (s >= 60) return '감각이 살아 있어요. 키를 조절해 보면 더 잘 맞을 거예요.';
+    if (s >= 1) return '도전 정신이 멋져요! 가이드 멜로디를 켜고 다시 불러 봐요.';
+    return '아직 노래를 부르지 않았어요. 다시 도전해 볼까요?';
+  }
+  if (res.score <= 0 || res.participation < 3) return '아직 목소리가 거의 들어오지 않았어요. 마이크를 켜고 한 소절부터 불러 보세요!';
+  const parts = [];
+  if (res.accuracy >= 80) parts.push('음정 안정도가 아주 좋아요');
+  else if (res.accuracy >= 62) parts.push('음정이 안정적으로 유지됐어요');
+  else parts.push('음정이 조금 흔들렸어요 — 숨을 길게 내쉬며 불러 보세요');
+  if (res.participation >= 55) parts.push('발성률 ' + res.participation + '%로 노래를 꽉 채웠어요');
+  else if (res.participation >= 30) parts.push('발성률 ' + res.participation + '%로 고르게 불렀어요');
+  else parts.push('발성률 ' + res.participation + '%로 쉬는 구간이 많았어요');
+  if (res.highNote && res.highNote !== '—') parts.push('최고음 ' + res.highNote + '까지 깔끔하게 불렀어요');
+  if (res.vibSegs >= 2) parts.push('비브라토가 ' + res.vibSegs + '번 살아났어요');
+  else if (res.hold >= 60) parts.push('길게 이어 부르는 힘이 좋아요');
+  const head = res.score >= 95 ? '가수 데뷔 각! ' : res.score >= 88 ? '완벽에 가까운 무대! ' : res.score >= 78 ? '정말 멋졌어요! ' : res.score >= 62 ? '안정적인 노래였어요. ' : '도전 정신이 멋져요! ';
+  return head + parts.join('. ') + '.';
+}
+function showResult(res) {
+  const modal = $('#resultModal');
+  $('#resTitle').textContent = res.songTitle || '-';
+  const gradeEl = $('#resGrade');
+  gradeEl.textContent = res.grade;
+  gradeEl.className = 'res-grade grade-' + String(res.grade || 'c').toLowerCase();
+  $('#resComment').textContent = commentFor(res);
+  const statsEl = $('#resStats');
+  const cell = (k, v) => '<div class="stat-cell"><small>' + k + '</small><b>' + v + '</b></div>';
+  if (res.free) {
+    statsEl.className = 'res-stats eight';
+    statsEl.innerHTML =
+      cell('음정 안정도', res.accuracy + '%') +
+      cell('발성률', res.participation + '%') +
+      cell('음정 유지력', res.hold + '%') +
+      cell('성량', res.power + '%') +
+      cell('비브라토', res.vibSegs ? (res.vibSegs + '회') : (res.vibrato + '%')) +
+      cell('최고음', res.highNote || '—') +
+      cell('리듬감', res.rhythm + '%') +
+      cell('최대 콤보', res.maxCombo + '회');
+    $('#resFormula').textContent = '보컬 분석 = 음정 안정도 30% · 음정 유지력 16% · 비브라토 11% · 성량 13% · 리듬감 10% · 발성률 20% (62 + 38×품질 + 콤보 보너스 최대 3점) · 등급 S 95↑ A 88↑ B 78↑ C 62↑';
+  } else {
+    statsEl.className = 'res-stats four';
+    statsEl.innerHTML =
+      cell('음정 정확도', res.accuracy + '%') +
+      cell('최대 콤보', res.maxCombo + '회') +
+      cell('PERFECT', res.nPerfect + '개') +
+      cell('MISS', res.nMiss + '개');
+    $('#resFormula').textContent = '가이드 음정 정확도 + 콤보 보너스(최대 5점) 기준 · 등급 S 95↑ A 88↑ B 78↑ C 62↑';
+  }
+  $('#resBonusNote').textContent = res.bonus > 0 ? ('콤보 보너스 +' + res.bonus + '점 포함') : '콤보 보너스 없음';
+  // queue: next song info + auto next countdown
+  clearAutoNext();
+  const nextWrap = $('#resNextWrap');
+  if (nextWrap) {
+    if (queue.length) {
+      const ns = findSongById(queue[0]);
+      $('#resNextInfo').innerHTML = '다음 예약곡 <b>' + escapeHtml(ns ? ns.title : '') + '</b>' + (queue.length > 1 ? ' 외 ' + (queue.length - 1) + '곡' : '');
+      $('#resNextBtn').textContent = '▶ 다음 곡: ' + (ns ? ns.title : '');
+      $('#resCountdown').textContent = '';
+      nextWrap.classList.remove('hidden');
+      if (settings.autoNext) startAutoNextCountdown(9);
+    } else {
+      nextWrap.classList.add('hidden');
+    }
+  }
+  openModal(modal);
+  const scoreEl = $('#resScore');
+  scoreEl.textContent = '0';
+  const t0 = performance.now(), target = res.score, durMs = 900;
+  modal._countId = (modal._countId || 0) + 1;
+  const cid = modal._countId;
+  function step(now) {
+    if (cid !== modal._countId || modal.hidden) return;
+    const p = clamp((now - t0) / durMs, 0, 1);
+    const eased = 1 - Math.pow(1 - p, 3);
+    scoreEl.textContent = Math.round(target * eased);
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function hideResult() {
+  clearAutoNext();
+  const modal = $('#resultModal');
+  if (!modal) return;
+  modal._countId = (modal._countId || 0) + 1;
+  modal.classList.remove('show');
+  clearTimeout(modal._hideTimer);
+  modal.hidden = true;
+}
+
+/* ============================================================
+   YOUTUBE → 자체 반주(신스) 자동 폴백
+   ============================================================ */
+function synthEventsFor(song) {
+  const meta = PRESET_META[song.id] || {};
+  const bpm = clamp(Number(meta.bpm) || Number(song.bpm) || 96, 60, 180);
+  const dur = Math.max(20, Number(song.duration) || 200);
+  const spb = 60 / bpm, endBeat = Math.ceil(dur / spb / 4) * 4;
+  const preset = SYNTH_PRESETS.ballad || SYNTH_PRESETS[Object.keys(SYNTH_PRESETS)[0]];
+  const chords = buildPresetChords(preset, song.keyPc || 0, endBeat);
+  const tmp = defSong({ title: song.title, audioType: 'synth', scoring: 'free', bpm, keyPc: song.keyPc || 0, endBeat, chords, arrange: preset.arrange, lines: [] });
+  return tmp.events || [];
+}
+function startSynthFallback(song) {
+  if (state.song !== song || state.phase !== 'playing') return;
+  ensureAudio();
+  if (!ctx) return;
+  state.synthFallback = true;
+  state.synthEvents = synthEventsFor(song);
+  state.duration = Math.max(20, Number(song.duration) || 200);
+  state.startCtxTime = ctx.currentTime + 0.08;
+  evIdx = 0;
+  try { sendYT({ event: 'command', func: 'pauseVideo', args: [] }); } catch (e) {}
+  hideYtWaiting();
+  stopScheduler();
+  schedTimer = setInterval(scheduleTick, 25);
+  scheduleTick();
+  toast('🔁 유튜브 영상이 재생되지 않아 내장 반주(신스)로 전환했어요 — 그대로 불러주세요!', 4200);
+}
+
+/* ============================================================
+   V2 INIT (event bindings for new UI)
+   ============================================================ */
+function v2Init() {
+  loadQueue();
+  renderQueue();
+  // auto-next checkbox
+  const anc = $('#autoNextChk');
+  if (anc) {
+    anc.checked = !!settings.autoNext;
+    anc.addEventListener('change', () => { settings.autoNext = anc.checked; saveSettings(); toast(settings.autoNext ? '📋 자동 넘김 ON — 곡이 끝나면 9초 뒤 다음 예약곡이 시작돼요' : '📋 자동 넘김 OFF', 2200); });
+  }
+  // echo amount slider
+  const ea = $('#echoAmt');
+  if (ea) {
+    ea.value = Math.round((settings.echoAmt != null ? settings.echoAmt : 0.4) * 100);
+    if ($('#echoAmtVal')) $('#echoAmtVal').textContent = ea.value + '%';
+    ea.addEventListener('input', () => {
+      settings.echoAmt = clamp(Number(ea.value) / 100, 0, 1);
+      if ($('#echoAmtVal')) $('#echoAmtVal').textContent = ea.value + '%';
+      applyAudioSettings(); saveSettings();
+    });
+  }
+  // lyric fine ±0.1s
+  const lm = $('#lyricOffMinus01'), lp = $('#lyricOffPlus01');
+  if (lm) lm.addEventListener('click', () => nudgeLyricsOffset(-0.1));
+  if (lp) lp.addEventListener('click', () => nudgeLyricsOffset(0.1));
+  // quick search button + add modal ky search
+  const qs = $('#quickSearchBtn');
+  if (qs) qs.addEventListener('click', () => { openAddModal(); switchAddTab('ky'); setTimeout(() => { try { $('#kyQuery').focus(); } catch (e) {} }, 260); });
+  const kb = $('#kySearchBtn'); if (kb) kb.addEventListener('click', doKySearch);
+  const kq = $('#kyQuery'); if (kq) kq.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); doKySearch(); } });
+  const kr = $('#kyResults');
+  if (kr) kr.addEventListener('click', ev => {
+    const add = ev.target.closest ? ev.target.closest('.ky-add') : null;
+    if (add) { addKyResult(parseInt(add.dataset.kidx, 10), false); return; }
+    const q = ev.target.closest ? ev.target.closest('.ky-q') : null;
+    if (q) { addKyResult(parseInt(q.dataset.kidx, 10), true); return; }
+  });
+  // queue interactions (delegated)
+  document.addEventListener('click', ev => {
+    const rm = ev.target.closest ? ev.target.closest('.qi-btn.rm') : null;
+    if (rm) { dequeue(rm.dataset.qid); return; }
+    const up = ev.target.closest ? ev.target.closest('.qi-btn.up') : null;
+    if (up) { moveQueueFirst(up.dataset.qid); return; }
+    const sq = ev.target.closest ? ev.target.closest('.song-queue') : null;
+    if (sq) { toggleQueue(sq.dataset.queue); return; }
+  });
+  // sing screen queue chip (앵콜 예약)
+  const sqb = $('#singQueueBtn');
+  if (sqb) sqb.addEventListener('click', () => { if (state.song) toggleQueue(state.song.id); });
+  // result modal: next queued
+  const rn = $('#resNextBtn');
+  if (rn) rn.addEventListener('click', () => { startNextQueued(); });
+  // input mode keyboard toggle visibility etc already bound
+  updateReadouts();
+}
+
+/* debug helpers added to window.__karaoke in BOOT patch */
+
+/* ============================================================
+   SONG CARDS 2.0 (thumbnail · KY badge · queue button)
+   ============================================================ */
+function updateSongCount() {
+  const n = userSongs.length;
+  const el = $('#songCount');
+  if (el) el.textContent = '샘플곡 1곡 · 내 곡 ' + n + '곡';
+}
+function songCardHTML(song) {
+  const durTxt = song.duration > 0 ? fmtTime(song.duration) : '길이 자동';
+  let badge = '내 곡', badgeCls = 'mine', chip = '', emoji = song.emoji || '🎵';
+  let colors = song.colors || ['#2450a8', '#0c1a3e'];
+  const lyrChip = song.hasLrc ? 'LRC 가사' : ((song.lines && song.lines.length) ? '가사 자동 싱크' : (song.source === 'youtube' ? '가사 자동 검색' : '가사 없음'));
+  let thumb = '';
+  if (song.source === 'builtin') { badge = '샘플곡'; badgeCls = 'builtin'; chip = '가이드 멜로디 포함'; }
+  else if (song.source === 'json') { badge = 'JSON 곡'; badgeCls = 'mine'; chip = '가이드 멜로디 포함'; }
+  else if (song.source === 'youtube') {
+    badge = song.ky ? '금영' : '유튜브'; badgeCls = 'mine';
+    chip = (song.ky ? song.ky + ' · ' : '유튜브 반주 · ') + lyrChip;
+    colors = ['#d23b3b', '#3d0d16']; emoji = '📺';
+    if (song.ytId) thumb = '<img class="song-thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/' + encodeURIComponent(song.ytId) + '/mqdefault.jpg" onerror="this.remove()">';
+  }
+  else if (song.source === 'synth') { badge = '자체 반주'; badgeCls = 'mine'; chip = lyrChip + ' · 신스 반주'; }
+  else { badge = '내 MR'; badgeCls = 'mine'; chip = lyrChip + ' · 내 MR 파일'; colors = ['#1c8fb0', '#0b2a52']; emoji = '🎵'; }
+  const meta = [];
+  const lang = song.rec && song.rec.lang;
+  if (lang === 'ja') meta.push('일본어'); else if (lang === 'ko') meta.push('한국어');
+  if (song.artist) meta.push(song.artist);
+  meta.push(durTxt);
+  meta.push('키 ' + (NOTE_NAMES[((song.keyPc % 12) + 12) % 12] + (song.keyMinor ? 'm' : '')));
+  if (song.source === 'builtin' || song.source === 'json') meta.push('BPM ' + Math.round(song.bpm));
+  if (song.source === 'synth' && song.preset && SYNTH_PRESETS[song.preset]) meta.push('BPM ' + SYNTH_PRESETS[song.preset].bpm);
+  const del = song.source !== 'builtin' ? '<button type="button" class="song-del" data-del="' + escapeHtml(song.id) + '" aria-label="' + escapeHtml(song.title) + ' 삭제" title="곡 삭제">🗑</button>' : '';
+  const kyBadge = song.ky ? '<span class="song-badge ky">' + escapeHtml(song.ky) + '</span>' : '';
+  const queued = isQueued(song.id);
+  const desc = song.desc || ((song.lines && song.lines.length) ? song.lines[0].text : '');
+  const styleTag = song.scoring === 'guide' ? (song.style || '내 곡') : (song.source === 'youtube' ? '유튜브' : song.source === 'synth' ? (SYNTH_PRESETS[song.preset] ? SYNTH_PRESETS[song.preset].label : '자체 반주') : '내 MR');
+  return '<div class="song-card' + (song.source === 'builtin' ? '' : ' mine') + '" role="button" tabindex="0" data-id="' + escapeHtml(song.id) + '" aria-label="' + escapeHtml(song.title) + ' 부르기">' +
+    '<span class="song-badge ' + badgeCls + '">' + badge + '</span>' + kyBadge +
+    '<div class="song-cover" style="--g1:' + colors[0] + ';--g2:' + colors[1] + '">' + thumb + '<span class="song-emoji">' + emoji + '</span></div>' +
+    '<div class="song-body">' +
+      '<h3>' + escapeHtml(song.title) + '</h3>' +
+      '<div class="song-meta">' + escapeHtml(meta.join(' · ')) + '</div>' +
+      '<p class="song-desc">' + escapeHtml(desc) + '</p>' +
+      '<div class="song-foot"><span class="song-range">' + escapeHtml(chip) + '</span>' +
+      '<button type="button" class="song-queue' + (queued ? ' on' : '') + '" data-queue="' + escapeHtml(song.id) + '" aria-label="' + escapeHtml(song.title) + ' 예약곡 담기">' + (queued ? '✓ 예약됨' : '＋ 예약') + '</button>' +
+      '<span class="song-go">부르기 ▶</span></div>' +
+    '</div>' + del +
+  '</div>';
+}
+function addCardHTML() {
+  return '<div class="song-card add-card" role="button" tabindex="0" id="addCard" aria-label="곡 추가하기">' +
+    '<div class="song-cover"><span class="song-plus">＋</span></div>' +
+    '<div class="song-body">' +
+      '<h3>곡 추가하기</h3>' +
+      '<div class="song-meta">금영 검색 · 유튜브 · 자체 반주 · JSON · 내 MR</div>' +
+      '<p class="song-desc">곡명·가수로 금영 노래방 반주를 찾고 싱크 가사를 자동으로 붙여요.</p>' +
+      '<div class="song-foot"><span class="song-range">필요한 노래만 골라 담기</span><span class="song-go">추가 ▶</span></div>' +
+    '</div>' +
+  '</div>';
+}
+
+
+/* ============================================================
    BOOT
    ============================================================ */
 function init() {
@@ -4354,12 +5375,16 @@ function init() {
   loadUserSongsFromDB();
 }
 init();
+setTimeout(() => { try { v2Init(); } catch (e) { console.warn('v2Init', e); } }, 0);
 
 /* ============================================================
    DEBUG / INSPECTION HOOK (for automated checks, read-mostly)
    ============================================================ */
 window.__karaoke = {
   state, settings,
+  get queue() { return queue.slice(); },
+  searchKaraoke, doKySearch, addKyResult, parseKaraokeTitle, autoMatchLyrics, fetchLrcFor,
+  enqueue, dequeue, toggleQueue, startNextQueued, renderQueue, v2Init, attachGuideToSong, notesOf,
   get userSongs() { return userSongs; },
   get builtinSong() { return builtinSong; },
   selectSong, startSong, finishSong, goHome, changeKey, toggleSetting, setInputMode, resetToReady,
@@ -4390,6 +5415,7 @@ window.__karaoke = {
     return out;
   },
 };
+
 
 </script>
 </body>
