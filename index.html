@@ -5905,6 +5905,9 @@ window.__karaoke = {
   buildSingData, copySingData, copyTextToClipboard,
   getLastExport: () => state.lastExportJson,
   getCapture: () => state.capture,
+  ytPause: () => { try { if (yt.api) { yt.api.pauseVideo(); return true; } } catch (e) {} return false; },
+  ytPlay: () => { try { if (yt.api) { yt.api.playVideo(); return true; } } catch (e) {} return false; },
+  ytSeek: (sec) => { try { if (yt.api) { yt.api.seekTo(sec, true); return true; } } catch (e) {} return false; },
   validateSongs: () => {
     const out = [];
     if (builtinSong) out.push.apply(out, validateSong(builtinSong));
