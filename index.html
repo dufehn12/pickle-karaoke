@@ -4842,13 +4842,35 @@ function buildLyricLine(el, line, animate) {
   const chars = lyricCharsOf(line);
   if (!chars.length) { el.textContent = line.text || ''; return; }
   const frag = document.createDocumentFragment();
-  chars.forEach(c => {
-    const sp = document.createElement('span');
-    sp.className = 'ch'; sp.textContent = c.ch;
-    sp.dataset.s = String(c.start); sp.dataset.e = String(c.end);
-    sp.style.setProperty('--p', '0');
-    frag.appendChild(sp); lyricState.spans.push(sp);
-  });
+  const txt = String(line.text || '');
+  // syllable timing map from line.syls (keeps original spaces/punctuation in line.text)
+  const syls = line.syls || [];
+  let si = 0, cursor = 0, pending = [];
+  const flushPending = () => { pending.forEach(sp => frag.appendChild(sp)); pending = []; };
+  for (let i = 0; i < chars.length; i++) {
+    const c = chars[i];
+    const syl = syls[si];
+    if (syl) {
+      let idx = txt.indexOf(syl.txt, cursor);
+      if (idx < 0) idx = cursor;
+      if (idx > cursor) frag.appendChild(document.createTextNode(txt.slice(cursor, idx)));
+      const sp = document.createElement('span');
+      sp.className = 'ch'; sp.textContent = syl.txt;
+      sp.dataset.s = String(syl.start); sp.dataset.e = String(syl.end);
+      sp.style.setProperty('--p', '0');
+      frag.appendChild(sp); lyricState.spans.push(sp);
+      cursor = idx + syl.txt.length;
+      si++;
+    } else {
+      const sp = document.createElement('span');
+      sp.className = 'ch'; sp.textContent = c.ch;
+      sp.dataset.s = String(c.start); sp.dataset.e = String(c.end);
+      sp.style.setProperty('--p', '0');
+      pending.push(sp); lyricState.spans.push(sp);
+    }
+  }
+  flushPending();
+  if (cursor < txt.length) frag.appendChild(document.createTextNode(txt.slice(cursor)));
   el.appendChild(frag);
   if (animate) { el.classList.remove('line-pop'); void el.offsetWidth; el.classList.add('line-pop'); }
 }
@@ -5243,6 +5265,9 @@ function startSynthFallback(song) {
    V2 INIT (event bindings for new UI)
    ============================================================ */
 function v2Init() {
+  window.__errors = window.__errors || [];
+  window.addEventListener('error', ev => { try { window.__errors.push(String(ev.message || (ev.error && ev.error.message) || 'error')); } catch (e) {} });
+  window.addEventListener('unhandledrejection', ev => { try { window.__errors.push('unhandledrejection: ' + String((ev.reason && ev.reason.message) || ev.reason)); } catch (e) {} });
   loadQueue();
   renderQueue();
   // auto-next checkbox
@@ -5405,7 +5430,7 @@ window.__karaoke = {
   getAudioInfo: () => ({ hasCtx: !!ctx, ctxState: ctx ? ctx.state : 'none', ctxTime: ctx ? ctx.currentTime : 0, micReady, sampleRate: ctx ? ctx.sampleRate : 0 }),
   live: () => ({
     phase: state.phase, screen: state.screen, songId: state.song ? state.song.id : null,
-    t: state.song && state.song.audioType === 'youtube' ? ytCurrentTime() : (ctx ? ctx.currentTime - state.startCtxTime : 0),
+    t: (state.song && state.song.audioType === 'youtube' && !state.synthFallback) ? ytCurrentTime() : (ctx ? ctx.currentTime - state.startCtxTime : 0),
     yt: { state: yt.state, time: ytCurrentTime(), duration: yt.duration, ready: yt.ready },
     score: state.sc ? liveScore() : 0, combo: state.sc ? state.sc.combo : 0, outMidi: PITCH.outMidi, hz: PITCH.hz,
     sc: state.sc ? {
