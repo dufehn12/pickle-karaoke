@@ -3639,7 +3639,19 @@ async function startSong() {
       state.ytWaitTimer = setTimeout(() => {
         if (state.phase === 'playing' && state.ytWaiting) showYtWaiting('영상이 자동으로 재생되지 않으면\n유튜브 화면의 ▶ 버튼을 눌러 주세요. 잠시 후 내장 반주로 자동 전환돼요.');
       }, 5000);
-      setTimeout(() => { if (state.song === song && state.phase === 'playing' && !state.synthFallback && ytReadLive().st !== 1) startSynthFallback(song); }, 8500);
+      setTimeout(() => {
+        if (state.song !== song || state.phase !== 'playing' || state.synthFallback) return;
+        const st = ytReadLive().st;
+        if (st === 1) return;
+        if (st === 3) {
+          // Still buffering — the clock/lyrics stay frozen; give YouTube more time before falling back.
+          setTimeout(() => {
+            if (state.song === song && state.phase === 'playing' && !state.synthFallback && ytReadLive().st !== 1) startSynthFallback(song);
+          }, 16000);
+          return;
+        }
+        startSynthFallback(song);
+      }, 8500);
     } else if (song.audioType === 'buffer') {
       state.startCtxTime = now + 0.12;
       state.duration = bufferForPlayback.duration;
@@ -5920,6 +5932,8 @@ window.__karaoke = {
   ytPause: () => { try { if (yt.api) { yt.api.pauseVideo(); return true; } } catch (e) {} return false; },
   ytPlay: () => { try { if (yt.api) { yt.api.playVideo(); return true; } } catch (e) {} return false; },
   ytSeek: (sec) => { try { if (yt.api) { yt.api.seekTo(sec, true); return true; } } catch (e) {} return false; },
+  getYtPlayer: () => yt.api,
+  ytSyncNow: () => ytSyncClock(performance.now()),
   validateSongs: () => {
     const out = [];
     if (builtinSong) out.push.apply(out, validateSong(builtinSong));
