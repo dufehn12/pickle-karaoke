@@ -133,7 +133,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
 .song-thumb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.82}
 .song-emoji{position:relative;font-size:28px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
 .song-body{flex:1;min-width:0;display:flex;flex-direction:column}
-.song-card h3{margin:0;font-size:14.5px;font-weight:900;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:26px}
+.song-card h3{margin:0;font-size:14.5px;font-weight:900;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:30px}
 .song-meta{font-size:10.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .song-desc{margin:3px 0 0;font-size:10.5px;color:var(--dimmer);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .song-foot{display:flex;align-items:center;gap:6px;margin-top:auto;padding-top:5px}
@@ -5387,13 +5387,13 @@ function songCardHTML(song) {
   if (song.source === 'builtin' || song.source === 'json') meta.push('BPM ' + Math.round(song.bpm));
   if (song.source === 'synth' && song.preset && SYNTH_PRESETS[song.preset]) meta.push('BPM ' + SYNTH_PRESETS[song.preset].bpm);
   const del = song.source !== 'builtin' ? '<button type="button" class="song-del" data-del="' + escapeHtml(song.id) + '" aria-label="' + escapeHtml(song.title) + ' 삭제" title="곡 삭제">🗑</button>' : '';
-  const kyBadge = song.ky ? '<span class="song-badge ky">' + escapeHtml(song.ky) + '</span>' : '';
+  const kyBadge = '';
   const queued = isQueued(song.id);
   const desc = song.desc || ((song.lines && song.lines.length) ? song.lines[0].text : '');
   const styleTag = song.scoring === 'guide' ? (song.style || '내 곡') : (song.source === 'youtube' ? '유튜브' : song.source === 'synth' ? (SYNTH_PRESETS[song.preset] ? SYNTH_PRESETS[song.preset].label : '자체 반주') : '내 MR');
   return '<div class="song-card' + (song.source === 'builtin' ? '' : ' mine') + '" role="button" tabindex="0" data-id="' + escapeHtml(song.id) + '" aria-label="' + escapeHtml(song.title) + ' 부르기">' +
     '<span class="song-badge ' + badgeCls + '">' + badge + '</span>' + kyBadge +
-    '<div class="song-cover" style="--g1:' + colors[0] + ';--g2:' + colors[1] + '">' + thumb + '<span class="song-emoji">' + emoji + '</span></div>' +
+    '<div class="song-cover" style="--g1:' + colors[0] + ';--g2:' + colors[1] + '">' + (thumb || ('<span class="song-emoji">' + emoji + '</span>')) + '</div>' +
     '<div class="song-body">' +
       '<h3>' + escapeHtml(song.title) + '</h3>' +
       '<div class="song-meta">' + escapeHtml(meta.join(' · ')) + '</div>' +
