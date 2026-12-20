@@ -3079,8 +3079,14 @@ function ensureYouTubeAPI() {
   if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
   if (ytApiPromise) return ytApiPromise;
   ytApiPromise = new Promise(resolve => {
-    let settled = false;
-    const finish = ok => { if (settled) return; settled = true; resolve(ok ? window.YT : null); };
+    let settled = false, poll = null, timer = null;
+    const finish = ok => {
+      if (settled) return;
+      settled = true;
+      if (poll) clearInterval(poll);
+      if (timer) clearTimeout(timer);
+      resolve(ok && window.YT && window.YT.Player ? window.YT : null);
+    };
     const prevCb = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = function () {
       try { if (typeof prevCb === 'function') prevCb(); } catch (e) {}
@@ -3094,7 +3100,9 @@ function ensureYouTubeAPI() {
       s.onerror = () => finish(false);
       document.head.appendChild(s);
     }
-    setTimeout(() => finish(!!(window.YT && window.YT.Player)), 4500);
+    // In some browsers onYouTubeIframeAPIReady can be delayed or pre-empted; poll as a fallback.
+    poll = setInterval(() => { if (window.YT && window.YT.Player) finish(true); }, 200);
+    timer = setTimeout(() => finish(!!(window.YT && window.YT.Player)), 12000);
   });
   return ytApiPromise;
 }
@@ -3222,6 +3230,8 @@ function mountYouTube(song) {
 }
 function mountLegacyYouTube(song, holder, seq) {
   if (seq !== yt.mountSeq || yt.videoId !== song.ytId) return;
+  const oldHost = holder.querySelector('#ytPlayerHost');
+  if (oldHost) oldHost.remove();
   const iframe = document.createElement('iframe');
   iframe.id = 'ytFrame';
   iframe.src = ytEmbedUrl(song.ytId);
@@ -5858,6 +5868,8 @@ function init() {
 }
 init();
 setTimeout(() => { try { v2Init(); } catch (e) { console.warn('v2Init', e); } }, 0);
+// Preload the YouTube IFrame Player API so ytPlayer.getCurrentTime() is ready before the first song.
+setTimeout(() => { try { ensureYouTubeAPI(); } catch (e) {} }, 300);
 
 /* ============================================================
    DEBUG / INSPECTION HOOK (for automated checks, read-mostly)
