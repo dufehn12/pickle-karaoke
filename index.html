@@ -4757,8 +4757,14 @@ function tickFreeScoring(t, dt, pitchMidi, rms) {
     sc.liveJudge = 'IDLE';
   }
 }
+function liveScore() {
+  const sc = state.sc;
+  if (!sc) return 0;
+  return isGuideSong() ? guideMetrics(sc).score : freeMetrics(sc).score;
+}
 function tickGuideScoring(t, dt, pitchMidi) {
   const sc = state.sc, notes = notesOf(state.song), shift = settings.keyShift;
+  sc.totalW += dt;
   while (sc.noteIdx < notes.length && t >= notes[sc.noteIdx].end) {
     finalizeNote(notes[sc.noteIdx], sc);
     sc.noteIdx++;
@@ -4770,6 +4776,7 @@ function tickGuideScoring(t, dt, pitchMidi) {
   if (!cur || t < cur.t) { sc.liveJudge = 'IDLE'; return; }
   let val = 0, judge = 'MISS';
   if (pitchMidi != null) {
+    sc.voicedW += dt;
     let diff = pitchMidi - (cur.midi + shift);
     if (settings.octaveIgnore) diff = octaveFoldSemi(diff);
     diff = Math.abs(diff);
