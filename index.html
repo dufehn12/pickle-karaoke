@@ -297,6 +297,8 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
 .res-countdown{font-size:10.5px;color:var(--dim);margin-top:5px;min-height:1.2em}
 .res-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .res-actions .btn{flex:1 1 120px}
+.res-actions .res-copy-data{flex:1 1 100%;border-color:rgba(95,233,255,.5);background:rgba(95,233,255,.12);color:#dffaff;box-shadow:0 0 18px rgba(95,233,255,.12)}
+.res-actions .res-copy-data:active{background:rgba(95,233,255,.22)}
 
 /* add modal */
 .add-sub{font-size:11.5px;color:var(--dim);line-height:1.55;margin:0 0 10px}
@@ -551,7 +553,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
           </div>
 
           <div class="canvas-wrap" id="canvasWrap">
-            <canvas id="pitchCanvas" role="img" aria-label="실시간 음정 트랙: 목표 음정 가이드 막대와 내 목소리의 음정 궤적"></canvas>
+            <canvas id="pitchCanvas" role="img" aria-label="실시간 음정 트랙: 목표 음정 가이드 막대와 내 목소리의 반음 단위 계단형 가로 막대"></canvas>
             <div class="canvas-tags">
               <span class="tag tag-mode" id="modeTag">🎤 보컬 채점</span>
               <span class="tag tag-key" id="keyTag">원키</span>
@@ -667,6 +669,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
       <div class="res-countdown" id="resCountdown"></div>
     </div>
     <div class="res-actions">
+      <button type="button" class="btn btn-ghost btn-lg res-copy-data" id="resCopyData">📋 가창 데이터 복사</button>
       <button type="button" class="btn btn-ghost btn-lg" id="resRetry">🔁 다시 부르기</button>
       <button type="button" class="btn btn-ghost btn-lg" id="resHome">🎵 다른 곡 고르기</button>
     </div>
@@ -779,7 +782,8 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
       <li>유튜브·금영·내 MR 반주는 <b>보컬 분석 모드</b>가 기본이에요. 가이드 막대 없이 실제 목소리를 분석해요.</li>
       <li>점수 = <b>음정 안정도 30% · 음정 유지력 16% · 비브라토 11% · 성량 13% · 리듬감 10% · 발성률 20%</b>를 62~100점으로 환산하고 콤보 보너스(최대 3점)를 더해요. 목소리를 내고 부르면 자연스럽게 70~100점대가 나와요.</li>
       <li>등급은 S(95↑)·A(88↑)·B(78↑)·C(62↑)·D예요. 결과 화면에 <b>음정 안정도·발성률·최고음·비브라토</b> 코멘트가 함께 나와요.</li>
-      <li>실시간 그래프의 <b>핑크 선</b>이 내 음정 궤적이고, 그래프 아래에 <b>내 음·음정(센트)·성량·발성률·비브라토</b>가 표시돼요.</li>
+      <li>실시간 그래프에 내 음정이 <b>노래방 채점식 계단형 가로 막대(반음 단위 블록)</b>로 표시되고, 그래프 아래에 <b>내 음·음정(센트)·성량·발성률·비브라토</b>가 표시돼요.</li>
+      <li>결과 화면의 <b>📋 가창 데이터 복사</b>를 누르면 곡 정보·적용된 가사 싱크·평균/최고/최저 음·구간별 발성 요약·점수가 담긴 간결한 JSON이 클립보드에 복사돼요.</li>
       <li><b>🎼 가이드 멜로디</b>를 켜면 멜로디 데이터가 있는 곡(샘플곡·JSON 곡·일부 프리셋)에서 목표음 막대와 가이드 소리가 나와요. 끄면 보컬 분석 모드로 불러요.</li>
       <li><b>🎚 옥타브 무시</b>를 켜면 가이드 채점에서 한 옥타브 높게/낮게 불러도 같은 음으로 인정하고, 그래프도 내 음역에 맞춰 접어서 보여줘요.</li>
     </ul>
@@ -2138,7 +2142,7 @@ const state = {
   screen: 'home', phase: 'idle', song: null, duration: 0,
   startCtxTime: 0, startPerf: 0, sc: null, trail: [], lastResult: null,
   ytWaiting: false, ytWaitTimer: null, busy: false,
-  micLevel: 0,
+  micLevel: 0, capture: null, lastExportJson: null,
 };
 
 let builtinSong = null;
@@ -2806,54 +2810,71 @@ function drawScene(t, dt, outMidi) {
       }
     }
   } else if (outMidi != null) {
-    // free mode: highlight nearest semitone lane at the detected pitch
+    // free mode: highlight the quantized semitone lane currently sung
     const m = Math.round(outMidi);
     if (m >= lo && m <= hi) {
       const y = layout.yOf(m);
-      c.fillStyle = 'rgba(95,231,255,0.10)';
+      c.fillStyle = 'rgba(255,95,210,0.10)';
       c.fillRect(0, y - layout.laneH / 2, W, layout.laneH);
     }
   }
 
-  // voice trail
+  // karaoke-style stepped pitch bars (quantized semitone blocks, never a diagonal line)
   const trail = state.trail;
-  if (trail.length > 1) {
+  if (trail.length) {
     const maxAge = TRAIL_MAX_AGE;
-    c.save();
-    c.strokeStyle = 'rgba(255, 95, 210, 0.35)';
-    c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round';
-    c.shadowColor = '#ff5fd2'; c.shadowBlur = 16;
-    c.beginPath();
-    let prevOk = false;
+    const blocks = [];
+    let cur = null;
     for (let i = 0; i < trail.length; i++) {
       const p = trail[i];
-      const age = t - p.t;
-      const ok = p.midi != null && age <= maxAge && age >= -0.08;
-      if (!ok) { prevOk = false; continue; }
-      const x = nowX - (t - p.t) * pxPerSec;
-      const y = py(p.midi);
-      if (prevOk && trail[i - 1].midi != null && (p.t - trail[i - 1].t) < 0.12) c.lineTo(x, y);
-      else c.moveTo(x, y);
-      prevOk = true;
+      if (p.midi == null) { cur = null; continue; }
+      const qm = Math.round(p.midi); // snap detection to the nearest semitone step
+      if (qm < lo - 1 || qm > hi + 1) { cur = null; continue; }
+      const gap = cur ? (p.t - cur.t1) : Infinity;
+      if (cur && cur.midi === qm && gap <= 0.16) {
+        cur.t1 = p.t;
+        cur.judge = p.judge || cur.judge;
+        cur.latestJudge = p.judge || cur.latestJudge;
+        cur.n++;
+      } else {
+        cur = { midi: qm, t0: p.t, t1: p.t, judge: p.judge || 'IDLE', latestJudge: p.judge || 'IDLE', n: 1 };
+        blocks.push(cur);
+      }
     }
-    c.stroke();
-    c.restore();
-    c.save();
-    c.lineWidth = 3.4; c.lineCap = 'round';
-    for (let i = 1; i < trail.length; i++) {
-      const a = trail[i - 1], b = trail[i];
-      if (a.midi == null || b.midi == null) continue;
-      if (b.t - a.t > 0.12) continue;
-      const age = t - b.t;
-      if (age > maxAge || age < -0.08) continue;
-      const alpha = clamp(1 - age / maxAge, 0, 1);
-      c.globalAlpha = 0.25 + alpha * 0.75;
-      c.strokeStyle = b.judge === 'PERFECT' ? '#8bffb5' : b.judge === 'GOOD' ? '#ffdf66' : b.judge === 'MISS' ? '#ff6b8a' : '#ff7ad9';
-      const x1 = nowX - (t - a.t) * pxPerSec, y1 = py(a.midi);
-      const x2 = nowX - (t - b.t) * pxPerSec, y2 = py(b.midi);
-      c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke();
+    const barH = clamp(layout.laneH * 0.84, 7.5, 15);
+    for (let bi = 0; bi < blocks.length; bi++) {
+      const b = blocks[bi];
+      const age = t - b.t1;
+      if (age > maxAge || age < -0.14) continue;
+      const xR0 = nowX - (t - b.t1) * pxPerSec;
+      const xL0 = nowX - (t - b.t0) * pxPerSec;
+      const w = Math.max(5, xR0 - xL0);
+      const right = Math.min(xR0, nowX + 2);
+      const left = right - w;
+      if (right < -12 || left > W + 12) continue;
+      const y = py(b.midi);
+      const isNow = (bi === blocks.length - 1) && age >= -0.14 && age <= 0.3;
+      const aged = clamp(1 - age / maxAge, 0, 1);
+      const judge = b.latestJudge || b.judge;
+      const glow = judge === 'PERFECT' ? '#8bffb5' : judge === 'GOOD' ? '#ffe066' : judge === 'MISS' ? '#ff6b8a' : '#ff5fd2';
+      const rad = Math.min(5, barH / 2);
+      c.save();
+      c.globalAlpha = isNow ? 1 : (0.16 + 0.78 * aged);
+      c.shadowColor = isNow ? glow : '#ff5fd2';
+      c.shadowBlur = isNow ? (18 + Math.sin(performance.now() / 140) * 4) : (6 * aged);
+      const g = c.createLinearGradient(left, 0, right, 0);
+      if (isNow) { g.addColorStop(0, '#b9f7ff'); g.addColorStop(0.55, '#7fd8ff'); g.addColorStop(1, '#ff8fe5'); }
+      else { g.addColorStop(0, '#35e6ff'); g.addColorStop(1, '#ff5fd2'); }
+      c.fillStyle = g;
+      roundRect(c, left, y - barH / 2, w, barH, rad);
+      c.fill();
+      if (isNow) {
+        c.shadowBlur = 0;
+        c.strokeStyle = 'rgba(255,255,255,0.88)'; c.lineWidth = 1.4;
+        roundRect(c, left, y - barH / 2, w, barH, rad); c.stroke();
+      }
+      c.restore();
     }
-    c.restore();
   }
 
   // now line
@@ -2878,20 +2899,20 @@ function drawScene(t, dt, outMidi) {
     c.restore();
   }
 
-  // pitch cursor
+  // pitch cursor (snapped to the active semitone step)
   if ((playing || state.phase === 'ended') && outMidi != null) {
-    const y = py(outMidi);
+    const y = py(Math.round(outMidi));
     const judge = state.sc ? state.sc.liveJudge : 'IDLE';
-    const col = judge === 'PERFECT' ? '#8bffb5' : judge === 'GOOD' ? '#ffdf66' : judge === 'MISS' ? '#ff6f91' : '#ff7ad9';
+    const col = judge === 'PERFECT' ? '#8bffb5' : judge === 'GOOD' ? '#ffdf66' : judge === 'MISS' ? '#ff6f91' : '#ff8fe5';
     const pulse = 1 + Math.sin(performance.now() / 140) * 0.12;
     c.save();
-    const halo = c.createRadialGradient(nowX, y, 2, nowX, y, 30 * pulse);
+    const halo = c.createRadialGradient(nowX, y, 2, nowX, y, 26 * pulse);
     halo.addColorStop(0, col + 'cc');
     halo.addColorStop(1, col + '00');
-    c.fillStyle = halo; c.beginPath(); c.arc(nowX, y, 30 * pulse, 0, Math.PI * 2); c.fill();
-    c.shadowColor = col; c.shadowBlur = 18;
-    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(nowX, y, 6.5, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = col; c.lineWidth = 2.5; c.beginPath(); c.arc(nowX, y, 9.5 * pulse, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = halo; c.beginPath(); c.arc(nowX, y, 26 * pulse, 0, Math.PI * 2); c.fill();
+    c.shadowColor = col; c.shadowBlur = 16;
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(nowX, y, 5.5, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = col; c.lineWidth = 2.2; c.beginPath(); c.arc(nowX, y, 8.5 * pulse, 0, Math.PI * 2); c.stroke();
     c.restore();
   }
 }
@@ -3040,15 +3061,125 @@ function updateLyrics(t) {
 }
 
 /* ============================================================
-   YOUTUBE IFRAME INTEGRATION (postMessage IFrame API, no external script)
+   YOUTUBE IFRAME INTEGRATION
+   - Official IFrame Player API (ytPlayer.getCurrentTime/getPlayerState) is the
+     single source of truth for the lyric/piano-roll timeline.
+   - Falls back to the postMessage embed only if the API script cannot load.
    ============================================================ */
-const yt = { player: null, ready: false, state: -1, currentTime: 0, lastMsgAt: 0, duration: 0, videoId: null, pingTimer: null };
+const yt = {
+  api: null, iframe: null, host: null, player: null,
+  ready: false, state: -1, currentTime: 0, lastMsgAt: 0, duration: 0, videoId: null, pingTimer: null,
+  mountSeq: 0,
+  // forced-sync clock: advances only while playerState === 1 (playing);
+  // snaps to getCurrentTime() immediately whenever drift exceeds 0.1s
+  clock: { t: 0, perf: 0, state: -1, advancing: false, drift: 0, snaps: 0, src: 'none' },
+};
+let ytApiPromise = null;
+function ensureYouTubeAPI() {
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  if (ytApiPromise) return ytApiPromise;
+  ytApiPromise = new Promise(resolve => {
+    let settled = false;
+    const finish = ok => { if (settled) return; settled = true; resolve(ok ? window.YT : null); };
+    const prevCb = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      try { if (typeof prevCb === 'function') prevCb(); } catch (e) {}
+      finish(true);
+    };
+    if (!document.querySelector('script[data-yt-iframe-api]')) {
+      const s = document.createElement('script');
+      s.src = 'https://www.youtube.com/iframe_api';
+      s.async = true;
+      s.dataset.ytIframeApi = '1';
+      s.onerror = () => finish(false);
+      document.head.appendChild(s);
+    }
+    setTimeout(() => finish(!!(window.YT && window.YT.Player)), 4500);
+  });
+  return ytApiPromise;
+}
 function sendYT(obj) {
   try {
-    if (yt.player && yt.player.contentWindow) yt.player.contentWindow.postMessage(JSON.stringify(obj), '*');
+    const frame = yt.iframe || (yt.player && yt.player.contentWindow ? yt.player : null);
+    if (frame && frame.contentWindow) frame.contentWindow.postMessage(JSON.stringify(obj), '*');
   } catch (e) { /* ignore */ }
 }
+/* Read the live clock from ytPlayer when available. */
+function ytReadLive() {
+  let time = null, st = null, dur = null, src = 'none';
+  const api = yt.api;
+  if (api && yt.ready) {
+    try {
+      if (typeof api.getCurrentTime === 'function') {
+        const v = api.getCurrentTime();
+        if (typeof v === 'number' && isFinite(v)) time = Math.max(0, v);
+      }
+      if (typeof api.getPlayerState === 'function') {
+        const s = api.getPlayerState();
+        if (typeof s === 'number') st = s;
+      }
+      if (typeof api.getDuration === 'function') {
+        const d = api.getDuration();
+        if (typeof d === 'number' && isFinite(d) && d > 0) dur = d;
+      }
+    } catch (e) { /* ignore transient API errors */ }
+    if (time != null) src = 'api';
+  }
+  if (time == null) {
+    src = 'msg';
+    if (st == null) st = yt.state;
+    time = (st === 1) ? yt.currentTime + Math.max(0, (performance.now() - yt.lastMsgAt) / 1000) : yt.currentTime;
+    if (dur == null && yt.duration > 0) dur = yt.duration;
+  }
+  if (st == null) st = yt.state;
+  return { time, st, dur, src };
+}
+/* Forced 1:1 sync with YouTube's playback clock.
+   - state 1 (playing): follow ytPlayer.getCurrentTime(); interpolate for smoothness
+     only while the error stays < 0.1s, otherwise snap immediately.
+   - state 3 (buffering) / 2 (paused) / 5 (cued) / -1 / 0: clock, lyrics and timer freeze. */
+function ytSyncClock(nowPerf) {
+  const live = ytReadLive();
+  const clock = yt.clock;
+  const prevState = clock.state;
+  const wasAdvancing = !!clock.advancing;
+  const dtReal = clock.perf ? clamp((nowPerf - clock.perf) / 1000, 0, 0.5) : 0;
+  const predicted = wasAdvancing && prevState === 1 ? clock.t + dtReal : clock.t;
+  let t, drift = 0, snapped = false;
+  if (live.st === 1) {
+    const actual = live.time;
+    if (wasAdvancing && prevState === 1) {
+      drift = actual - predicted;
+      if (Math.abs(drift) > 0.1) { t = actual; snapped = true; clock.snaps = (clock.snaps || 0) + 1; }
+      else t = predicted + drift * 0.5;
+    } else {
+      t = actual; // (re)started or resumed after pause/buffer → snap exactly to player time
+    }
+    clock.advancing = true;
+  } else if (live.st === 3) {
+    t = clock.t; // buffering: freeze lyrics/timer at the last played position
+    clock.advancing = false;
+  } else {
+    // paused (2), cued (5), ended (0), unstarted (-1): freeze at player's position
+    t = live.src === 'api' && live.time != null ? live.time : clock.t;
+    clock.advancing = false;
+  }
+  if (!isFinite(t) || t < 0) t = 0;
+  if (t + 0.5 < clock.t) state.trail.length = 0; // backward seek → drop stale future samples
+  // keep public cache fields in sync for legacy callers/debug
+  yt.state = live.st;
+  if (live.time != null) yt.currentTime = live.time;
+  if (live.dur && live.dur >= 20 && Math.abs((yt.duration || 0) - live.dur) > 0.5) applyYTDuration(live.dur);
+  clock.t = t; clock.perf = nowPerf; clock.state = live.st; clock.drift = drift; clock.src = live.src;
+  return { t, state: live.st, playing: live.st === 1, buffering: live.st === 3, src: live.src, drift, snapped };
+}
 function ytCurrentTime() {
+  if (yt.api && yt.ready) {
+    try {
+      const v = yt.api.getCurrentTime();
+      if (typeof v === 'number' && isFinite(v)) return Math.max(0, v);
+    } catch (e) { /* ignore */ }
+  }
   if (yt.state === 1) return yt.currentTime + Math.max(0, (performance.now() - yt.lastMsgAt) / 1000);
   return yt.currentTime;
 }
@@ -3056,8 +3187,41 @@ function mountYouTube(song) {
   unmountYouTube();
   const holder = $('#ytHolder');
   if (!holder || !song || !song.ytId) return;
+  const seq = ++yt.mountSeq;
   yt.videoId = song.ytId; yt.ready = false; yt.state = -1; yt.currentTime = 0; yt.lastMsgAt = performance.now();
   yt.duration = song.duration || 0;
+  yt.clock = { t: 0, perf: performance.now(), state: -1, advancing: false, drift: 0, snaps: 0, src: 'none' };
+  const host = document.createElement('div');
+  host.id = 'ytPlayerHost';
+  host.style.cssText = 'width:100%;height:100%';
+  holder.appendChild(host);
+  ensureYouTubeAPI().then(YT => {
+    if (seq !== yt.mountSeq || yt.videoId !== song.ytId) return; // unmounted or song changed meanwhile
+    if (!YT || !YT.Player) { mountLegacyYouTube(song, holder, seq); return; }
+    try {
+      yt.host = host;
+      yt.api = new YT.Player(host, {
+        videoId: song.ytId,
+        host: 'https://www.youtube.com',
+        playerVars: { enablejsapi: 1, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, fs: 0, controls: 1 },
+        events: {
+          onReady: onYTPlayerReady,
+          onStateChange: ev => handleYTState(ev && typeof ev.data === 'number' ? ev.data : -1),
+          onError: ev => { yt.errorCode = ev && ev.data; if (state.screen === 'sing') toast('⚠️ 유튜브 영상을 재생할 수 없어요 (오류 ' + (ev && ev.data) + ')', 3200); }
+        }
+      });
+      try { yt.iframe = yt.api.getIframe && yt.api.getIframe(); } catch (e) {}
+    } catch (e) {
+      console.warn('YT.Player init failed, falling back to postMessage embed', e);
+      try { if (yt.api && yt.api.destroy) yt.api.destroy(); } catch (e2) {}
+      yt.api = null; yt.host = null; yt.iframe = null;
+      if (host.parentNode) host.parentNode.removeChild(host);
+      mountLegacyYouTube(song, holder, seq);
+    }
+  });
+}
+function mountLegacyYouTube(song, holder, seq) {
+  if (seq !== yt.mountSeq || yt.videoId !== song.ytId) return;
   const iframe = document.createElement('iframe');
   iframe.id = 'ytFrame';
   iframe.src = ytEmbedUrl(song.ytId);
@@ -3068,29 +3232,63 @@ function mountYouTube(song) {
   iframe.setAttribute('frameborder', '0');
   iframe.addEventListener('load', () => { setTimeout(ytPing, 120); });
   holder.appendChild(iframe);
-  yt.player = iframe;
+  yt.player = iframe; yt.iframe = iframe;
   setTimeout(ytPing, 60);
   // periodic listening ping until ready (iframe API handshake)
   let tries = 0;
   clearInterval(yt.pingTimer);
   yt.pingTimer = setInterval(() => {
-    if (!yt.player || yt.videoId !== song.ytId) { clearInterval(yt.pingTimer); return; }
+    if (!yt.iframe || ev_video_mismatch(iframe, song)) { clearInterval(yt.pingTimer); return; }
     tries++;
     if (yt.ready || tries > 20) { clearInterval(yt.pingTimer); return; }
     ytPing();
   }, 450);
 }
+function ev_video_mismatch(iframe, song) { return yt.videoId !== song.ytId || yt.iframe !== iframe; }
+function onYTPlayerReady() {
+  if (!yt.api) return;
+  yt.ready = true;
+  try { yt.state = yt.api.getPlayerState(); } catch (e) {}
+  let d = 0;
+  try { d = yt.api.getDuration(); } catch (e) {}
+  if (d > 0) { yt.duration = d; applyYTDuration(d); }
+  syncYtVolume();
+  setTimeout(syncYtVolume, 250);
+  setTimeout(syncYtVolume, 900);
+  if (state.screen === 'sing' && state.song && state.song.audioType === 'youtube' && state.phase === 'playing') {
+    try { if (yt.api.getPlayerState() !== 1) yt.api.playVideo(); } catch (e) {}
+  }
+  if (state.phase === 'ready') updateReadyOverlay();
+}
 function ytPing() {
   sendYT({ event: 'listening', id: 'ytplayer', channel: 'widget' });
 }
 function unmountYouTube() {
+  yt.mountSeq++;
   clearInterval(yt.pingTimer); yt.pingTimer = null;
+  const api = yt.api;
+  yt.api = null; yt.iframe = null; yt.host = null; yt.player = null;
+  if (api) { try { if (typeof api.destroy === 'function') api.destroy(); } catch (e) {} }
   const holder = $('#ytHolder');
   if (holder) holder.innerHTML = '';
-  yt.player = null; yt.ready = false; yt.state = -1; yt.currentTime = 0; yt.lastMsgAt = 0; yt.duration = 0; yt.videoId = null;
+  yt.ready = false; yt.state = -1; yt.currentTime = 0; yt.lastMsgAt = 0; yt.duration = 0; yt.videoId = null; yt.errorCode = 0;
+  yt.clock = { t: 0, perf: 0, state: -1, advancing: false, drift: 0, snaps: 0, src: 'none' };
 }
 function ytPlayFromStart() {
-  if (!yt.player) return;
+  if (yt.api) {
+    const fire = () => {
+      if (state.screen !== 'sing' || state.phase !== 'playing') return;
+      try { yt.api.unMute(); } catch (e) {}
+      try { yt.api.seekTo(0, true); } catch (e) {}
+      try { yt.api.setVolume(Math.round(settings.accVol * 100)); } catch (e) {}
+      try { yt.api.playVideo(); } catch (e) {}
+    };
+    fire();
+    setTimeout(() => { if (state.screen === 'sing' && state.phase === 'playing' && yt.api) { try { yt.api.setVolume(Math.round(settings.accVol * 100)); } catch (e) {} } }, 400);
+    setTimeout(() => { if (state.screen === 'sing' && state.phase === 'playing' && yt.api) { syncYtVolume(); try { if (yt.api.getPlayerState() !== 1) yt.api.playVideo(); } catch (e) {} } }, 1300);
+    return;
+  }
+  if (!yt.iframe) return;
   sendYT({ event: 'command', func: 'unMute', args: [] });
   sendYT({ event: 'command', func: 'seekTo', args: [0, true] });
   sendYT({ event: 'command', func: 'setVolume', args: [Math.round(settings.accVol * 100)] });
@@ -3099,8 +3297,13 @@ function ytPlayFromStart() {
   setTimeout(() => { if (state.screen === 'sing' && state.phase === 'playing') { syncYtVolume(); if (yt.state !== 1) sendYT({ event: 'command', func: 'playVideo', args: [] }); } }, 1300);
 }
 function syncYtVolume() {
-  if (yt.player) {
-    const v = Math.round(clamp(settings.accVol, 0, 1) * 100);
+  const v = Math.round(clamp(settings.accVol, 0, 1) * 100);
+  if (yt.api) {
+    try { yt.api.unMute(); } catch (e) {}
+    try { yt.api.setVolume(v); } catch (e) {}
+    return;
+  }
+  if (yt.iframe) {
     sendYT({ event: 'command', func: 'unMute', args: [] });
     sendYT({ event: 'command', func: 'setVolume', args: [v] });
   }
@@ -3147,10 +3350,17 @@ function handleYTState(st) {
     if (state.phase === 'playing' && !state.ytWaiting && st === 2) {
       toast('⏸ 일시정지됐어요 — 유튜브 영상의 ▶ 버튼을 누르면 이어서 채점돼요', 2600);
     }
+  } else if (st === 3) {
+    if (state.phase === 'playing' && !state.ytWaiting) {
+      showYtWaiting('⏳ 유튜브 버퍼링 중… 가사와 타이머를 잠시 멈췄어요');
+    }
   }
 }
 function applyYTDuration(d) {
   if (!(d > 0)) return;
+  const curDur = (state.song && state.song.duration) || 0;
+  // ignore implausibly short values (e.g. ad clips) so they never overwrite the song length
+  if (d < 20 || (curDur > 60 && d < curDur * 0.5)) return;
   yt.duration = d;
   const song = state.song;
   if (!song || song.audioType !== 'youtube') return;
@@ -3300,6 +3510,8 @@ function resetToReady() {
   state.phase = 'ready';
   state.sc = newScoring();
   state.trail = [];
+  state.capture = newCapture();
+  state.lastExportJson = null;
   state.synthFallback = false; state._gIdx = 0; state._freeCenter = null;
   particles.length = 0;
   resetPitchState();
@@ -3327,7 +3539,10 @@ function stopAudio() {
   stopScheduler();
   if (state.mrSrc) { try { state.mrSrc.stop(); } catch (e) {} try { state.mrSrc.disconnect(); } catch (e) {} state.mrSrc = null; }
   if (state.ytWaitTimer) { clearTimeout(state.ytWaitTimer); state.ytWaitTimer = null; }
-  if (yt.player) {
+  if (yt.api) {
+    try { yt.api.pauseVideo(); } catch (e) {}
+    try { yt.api.seekTo(0, true); } catch (e) {}
+  } else if (yt.iframe) {
     sendYT({ event: 'command', func: 'pauseVideo', args: [] });
     sendYT({ event: 'command', func: 'seekTo', args: [0, true] });
   }
@@ -3386,6 +3601,8 @@ async function startSong() {
 
     state.sc = newScoring();
     state.trail = [];
+    state.capture = newCapture();
+    state.lastExportJson = null;
     particles.length = 0;
     resetPitchState();
     resetLyricsUI();
@@ -3404,6 +3621,7 @@ async function startSong() {
     if (song.audioType === 'youtube') {
       state.duration = yt.duration || song.duration || 0;
       state.startCtxTime = now;
+      yt.clock = { t: 0, perf: performance.now(), state: yt.state, advancing: false, drift: 0, snaps: 0, src: yt.api ? 'api' : 'msg' };
       state.ytWaiting = true;
       showYtWaiting('▶ 유튜브 반주 시작 중…');
       ytPlayFromStart();
@@ -3411,7 +3629,7 @@ async function startSong() {
       state.ytWaitTimer = setTimeout(() => {
         if (state.phase === 'playing' && state.ytWaiting) showYtWaiting('영상이 자동으로 재생되지 않으면\n유튜브 화면의 ▶ 버튼을 눌러 주세요. 잠시 후 내장 반주로 자동 전환돼요.');
       }, 5000);
-      setTimeout(() => { if (state.song === song && state.phase === 'playing' && !state.synthFallback && yt.state !== 1) startSynthFallback(song); }, 8500);
+      setTimeout(() => { if (state.song === song && state.phase === 'playing' && !state.synthFallback && ytReadLive().st !== 1) startSynthFallback(song); }, 8500);
     } else if (song.audioType === 'buffer') {
       state.startCtxTime = now + 0.12;
       state.duration = bufferForPlayback.duration;
@@ -4158,6 +4376,8 @@ function bindEvents() {
   $('#resClose').addEventListener('click', () => resCloseToReady());
   $('#resRetry').addEventListener('click', () => { hideResult(); startSong(); });
   $('#resHome').addEventListener('click', () => { hideResult(); goHome(); });
+  const resCopy = $('#resCopyData');
+  if (resCopy) resCopy.addEventListener('click', () => { copySingData(); });
 
   // add song modal
   $('#addClose').addEventListener('click', () => closeModal($('#addSongModal')));
@@ -4193,7 +4413,7 @@ function bindEvents() {
     let data = ev.data;
     try { if (typeof data === 'string') data = JSON.parse(data); } catch (e) { return; }
     if (!data || typeof data !== 'object') return;
-    if (yt.player && ev.source === yt.player.contentWindow) { processYTMessage(data); return; }
+    if (!yt.api && yt.iframe && ev.source === yt.iframe.contentWindow) { processYTMessage(data); return; }
     if (data.__karaokeTest) processYTMessage(data);
   });
 
@@ -5120,13 +5340,21 @@ function tickPlaying(dt) {
   const sc = state.sc;
   let t = 0, active = true, dur = state.duration || 0;
   if (song.audioType === 'youtube' && !state.synthFallback) {
-    const playingNow = yt.state === 1;
+    // Forced 1:1 sync: the timeline always follows ytPlayer.getCurrentTime().
+    // Buffering (state 3)/paused (2) freezes the clock, lyrics and timer.
+    const info = ytSyncClock(performance.now());
+    const playingNow = info.playing;
     if (state.ytWaiting && playingNow) {
       state.ytWaiting = false; hideYtWaiting();
       if (state.ytWaitTimer) { clearTimeout(state.ytWaitTimer); state.ytWaitTimer = null; }
     }
+    if (info.buffering) {
+      if (state.phase === 'playing' && !state.ytWaiting) showYtWaiting('⏳ 유튜브 버퍼링 중… 가사와 타이머를 잠시 멈췄어요');
+    } else if (playingNow && !state.ytWaiting) {
+      hideYtWaiting();
+    }
     active = playingNow;
-    t = ytCurrentTime();
+    t = info.t;
     dur = yt.duration || song.duration || dur;
     if (dur > 0) state.duration = dur;
     if (playingNow && dur > 0 && t >= dur - 0.08) { finishSong(true); return; }
@@ -5142,6 +5370,7 @@ function tickPlaying(dt) {
     else tickFreeScoring(t, dtScore, outMidi, inp.rms != null ? inp.rms : PITCH.rms);
     state.trail.push({ t, midi: outMidi, judge: sc.liveJudge });
     while (state.trail.length && t - state.trail[0].t > TRAIL_MAX_AGE + 0.2) state.trail.shift();
+    captureSingFrame(t, dtScore, outMidi, inp.rms != null ? inp.rms : PITCH.rms);
   } else {
     sc.liveJudge = 'IDLE';
   }
@@ -5308,6 +5537,148 @@ function hideResult() {
 }
 
 /* ============================================================
+   SINGING DATA CAPTURE & EXPORT (📋 가창 데이터 복사)
+   ============================================================ */
+function newCapture() {
+  return {
+    bucketSec: 2, buckets: [],
+    pitchSum: 0, pitchN: 0, minMidi: null, maxMidi: null,
+    rmsSum: 0, rmsN: 0, voicedFrames: 0, frames: 0,
+    firstT: null, lastT: null,
+  };
+}
+function captureSingFrame(t, dt, midi, rms) {
+  if (!state.capture) state.capture = newCapture();
+  const cap = state.capture;
+  const idx = Math.max(0, Math.floor(t / cap.bucketSec));
+  while (cap.buckets.length <= idx) cap.buckets.push({ midiSum: 0, midiW: 0, rmsSum: 0, rmsW: 0, frames: 0 });
+  const b = cap.buckets[idx];
+  const r = (rms != null && isFinite(rms)) ? Math.max(0, rms) : 0;
+  b.frames++;
+  b.rmsSum += r * dt; b.rmsW += dt;
+  cap.frames++;
+  cap.rmsSum += r * dt; cap.rmsN += dt;
+  if (midi != null && isFinite(midi)) {
+    b.midiSum += midi * dt; b.midiW += dt;
+    cap.pitchSum += midi * dt; cap.pitchN += dt;
+    if (cap.minMidi == null || midi < cap.minMidi) cap.minMidi = midi;
+    if (cap.maxMidi == null || midi > cap.maxMidi) cap.maxMidi = midi;
+    cap.voicedFrames++;
+    if (cap.firstT == null) cap.firstT = t;
+    cap.lastT = t;
+  }
+}
+function collapseCaptureRows(cap, sec) {
+  const rows = [];
+  const base = cap.bucketSec || 2;
+  const span = Math.max(1, Math.round(sec / base));
+  const n = Math.ceil(cap.buckets.length / span);
+  for (let i = 0; i < n; i++) {
+    let ms = 0, mw = 0, rs = 0, rw = 0;
+    for (let k = i * span; k < Math.min(cap.buckets.length, (i + 1) * span); k++) {
+      const b = cap.buckets[k];
+      ms += b.midiSum; mw += b.midiW; rs += b.rmsSum; rw += b.rmsW;
+    }
+    if (mw <= 0.05 && rw <= 0.05) continue;
+    rows.push([
+      Math.round(i * sec),
+      mw > 0.05 ? Math.round((ms / mw) * 10) / 10 : null,
+      Math.round(clamp((rw > 0 ? rs / rw : 0) / 0.12, 0, 1) * 100),
+    ]);
+  }
+  return rows;
+}
+function buildSingData() {
+  const song = state.song;
+  if (!song) return null;
+  const res = state.lastResult || {};
+  const cap = state.capture || newCapture();
+  const dur = state.duration || song.duration || 0;
+  let sec = 2;
+  const make = () => {
+    const avg = cap.pitchN > 0 ? cap.pitchSum / cap.pitchN : null;
+    const voicedPct = cap.frames > 0 ? Math.round((cap.voicedFrames / cap.frames) * 100) : 0;
+    const pitch = {
+      avgMidi: avg != null ? Math.round(avg * 10) / 10 : null,
+      avgNote: avg != null ? midiToName(avg) : null,
+      minMidi: cap.minMidi != null ? Math.round(cap.minMidi) : null,
+      maxMidi: cap.maxMidi != null ? Math.round(cap.maxMidi) : null,
+      minNote: cap.minMidi != null ? midiToName(cap.minMidi) : null,
+      maxNote: cap.maxMidi != null ? midiToName(cap.maxMidi) : null,
+      voicedPct,
+    };
+    const metrics = res.free ? {
+      pitchStability: res.accuracy != null ? res.accuracy : null,
+      hold: res.hold != null ? res.hold : null,
+      vibrato: res.vibrato != null ? res.vibrato : null,
+      power: res.power != null ? res.power : null,
+      rhythm: res.rhythm != null ? res.rhythm : null,
+      participation: res.participation != null ? res.participation : null,
+      maxCombo: res.maxCombo || 0, bonus: res.bonus || 0,
+    } : {
+      pitchAccuracy: res.accuracy != null ? res.accuracy : null,
+      maxCombo: res.maxCombo || 0, perfect: res.nPerfect || 0, good: res.nGood || 0, miss: res.nMiss || 0,
+      bonus: res.bonus || 0,
+    };
+    return {
+      app: 'neon-karaoke-2.0', v: 1,
+      exportedAt: new Date().toISOString(),
+      song: { title: song.title || '', artist: song.artist || '', source: song.source || '', videoId: song.ytId || null },
+      lyricsOffset: Math.round(getLyricsOffset(song) * 10) / 10,
+      durationSec: Math.round(dur * 10) / 10,
+      sungSec: Math.round(Math.max(0, (cap.lastT != null ? cap.lastT : 0) - (cap.firstT != null ? cap.firstT : 0)) * 10) / 10,
+      pitch, score: res.score != null ? res.score : 0, grade: res.grade || null, metrics,
+      sampleSec: sec,
+      sampleFields: ['t', 'midi', 'rmsPct'],
+      samples: collapseCaptureRows(cap, sec),
+    };
+  };
+  let json = JSON.stringify(make());
+  while (json.length > 3000 && sec < 12) { sec += 2; json = JSON.stringify(make()); }
+  state.lastExportJson = json;
+  return json;
+}
+async function copyTextToClipboard(text) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch (e) { /* fall through to textarea fallback */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) { return false; }
+}
+async function copySingData() {
+  const json = buildSingData();
+  if (!json) { toast('복사할 가창 데이터가 없어요.'); return null; }
+  const ok = await copyTextToClipboard(json);
+  const btn = $('#resCopyData');
+  if (ok) {
+    const kb = (new Blob([json]).size / 1024).toFixed(1);
+    toast('📋 가창 데이터가 복사됐어요 (' + kb + 'KB) — 피클에게 그대로 붙여넣어 주세요!', 3400);
+    if (btn) {
+      btn.dataset.idle = btn.dataset.idle || btn.textContent;
+      btn.textContent = '✅ 복사됨!';
+      clearTimeout(btn._resetTimer);
+      btn._resetTimer = setTimeout(() => { btn.textContent = btn.dataset.idle; }, 1800);
+    }
+  } else {
+    toast('클립보드 복사가 막혔어요. 잠시 후 다시 시도해 주세요.', 3200);
+  }
+  return json;
+}
+
+/* ============================================================
    YOUTUBE → 자체 반주(신스) 자동 폴백
    ============================================================ */
 function synthEventsFor(song) {
@@ -5329,7 +5700,7 @@ function startSynthFallback(song) {
   state.duration = Math.max(20, Number(song.duration) || 200);
   state.startCtxTime = ctx.currentTime + 0.08;
   evIdx = 0;
-  try { sendYT({ event: 'command', func: 'pauseVideo', args: [] }); } catch (e) {}
+  try { if (yt.api) yt.api.pauseVideo(); else if (yt.iframe) sendYT({ event: 'command', func: 'pauseVideo', args: [] }); } catch (e) {}
   hideYtWaiting();
   stopScheduler();
   schedTimer = setInterval(scheduleTick, 25);
@@ -5508,7 +5879,13 @@ window.__karaoke = {
   live: () => ({
     phase: state.phase, screen: state.screen, songId: state.song ? state.song.id : null,
     t: (state.song && state.song.audioType === 'youtube' && !state.synthFallback) ? ytCurrentTime() : (ctx ? ctx.currentTime - state.startCtxTime : 0),
-    yt: { state: yt.state, time: ytCurrentTime(), duration: yt.duration, ready: yt.ready },
+    yt: {
+      state: yt.state, time: ytCurrentTime(), duration: yt.duration, ready: yt.ready, hasApi: !!yt.api,
+      apiState: (yt.api && yt.api.getPlayerState) ? yt.api.getPlayerState() : null,
+      apiTime: (yt.api && yt.api.getCurrentTime) ? yt.api.getCurrentTime() : null,
+      clock: +(yt.clock.t || 0).toFixed(3), clockState: yt.clock.state, advancing: !!yt.clock.advancing,
+      src: yt.clock.src, drift: +(yt.clock.drift || 0).toFixed(3), snaps: yt.clock.snaps || 0,
+    },
     score: state.sc ? liveScore() : 0, combo: state.sc ? state.sc.combo : 0, outMidi: PITCH.outMidi, hz: PITCH.hz,
     sc: state.sc ? {
       sumW: state.sc.sumW, sumVal: state.sc.sumVal, voicedW: state.sc.voicedW, totalW: state.sc.totalW, maxCombo: state.sc.maxCombo,
@@ -5519,6 +5896,15 @@ window.__karaoke = {
     trailLen: state.trail.length,
   }),
   ytTest: (data) => processYTMessage(data),
+  ytDebug: () => ({
+    hasApi: !!yt.api, ready: yt.ready, state: yt.state,
+    apiState: (yt.api && yt.api.getPlayerState) ? yt.api.getPlayerState() : null,
+    apiTime: (yt.api && yt.api.getCurrentTime) ? yt.api.getCurrentTime() : null,
+    clock: Object.assign({}, yt.clock),
+  }),
+  buildSingData, copySingData, copyTextToClipboard,
+  getLastExport: () => state.lastExportJson,
+  getCapture: () => state.capture,
   validateSongs: () => {
     const out = [];
     if (builtinSong) out.push.apply(out, validateSong(builtinSong));
