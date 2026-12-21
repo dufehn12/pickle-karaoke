@@ -369,6 +369,11 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
 .diag-btns{display:flex;gap:6px;padding:4px 12px 8px;flex-wrap:wrap}
 .diag-btns .btn{flex:1 1 120px;min-height:40px;font-size:12px;padding:6px 10px}
 #diagApplyBtn{margin:0 12px 10px;width:calc(100% - 24px);min-height:42px;font-size:12.5px}
+.diag-quick{display:flex;flex-direction:column;gap:6px;padding:2px 12px 8px}
+.diag-quick[hidden]{display:none}
+.diag-quick-btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid rgba(95,231,255,.55);background:linear-gradient(135deg,rgba(53,230,255,.16),rgba(154,107,255,.18));color:#eaf6ff;font:800 12.5px/1.35 system-ui,sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.diag-quick-btn:active{transform:scale(.99)}
+.diag-quick-btn.is-done{border-color:rgba(125,255,168,.45);background:rgba(125,255,168,.10);color:#a9f5c0;cursor:default}
 
 /* ---------- responsive ---------- */
 @media (min-width:900px){
@@ -486,8 +491,8 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
 
           <div class="set-item">
             <div class="set-label">🎙 마이크 감도 <span class="val" id="micGainVal">250%</span></div>
-            <input type="range" id="micGain" min="50" max="300" step="5" value="250" aria-label="마이크 감도">
-            <div class="set-hint">목소리가 작게 잡히면 올려 보세요. 기본 250% (소프트웨어 증폭)</div>
+            <input type="range" id="micGain" min="50" max="500" step="5" value="250" aria-label="마이크 감도">
+            <div class="set-hint">목소리가 작게 잡히면 올려 보세요. 기본 250% · 최대 500% (소프트웨어 증폭)</div>
           </div>
 
           <div class="set-item">
@@ -694,6 +699,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
     <details class="diag-details" id="resDiagDetails">
       <summary>🩺 세션 진단 보기</summary>
       <div class="diag-box" id="resDiagBox"></div>
+      <div class="diag-quick" id="diagQuickActions" hidden></div>
       <div class="diag-btns">
         <button type="button" class="btn btn-ghost" id="diagCopyBtn">📋 진단 복사</button>
         <button type="button" class="btn btn-ghost" id="diagDlBtn">⬇ 진단 저장</button>
@@ -2091,7 +2097,7 @@ function stopScheduler() {
     MAX_CMNDF: 0.30,         // 허용 최대 CMNDF (이보다 크면 무성음/노이즈)
     OCT_RATIO: 0.40,         // 2·3배 주기 쪽 CMNDF가 이 비율보다 더 깊으면 기본음으로 보정
     OCT_MIN_DROP: 0.05,      // 옥타브 하향 보정 최소 차이
-    RMS_GATE: 0.006,         // 노이즈 게이트 (마이크 감도 증폭 후 기준)
+    RMS_GATE: 0.0025,        // 노이즈 게이트 (마이크 감도 증폭 후 기준 · 실제 조용한 가창 rms≈0.006~0.01 검출, 무음 오탐 0% 유지)
     SILENCE_HOLD: 0.07,      // 짧은 무성 구간 유지 시간 (조용할 때)
     SILENCE_HOLD_LOUD: 0.13, // 신호 레벨이 또렷할 때(반주 어택 등) 유지 시간
     LOUD_RMS: 0.045,         // 이 RMS 이상이면 '또렷한 신호 있음'으로 판단
@@ -2386,7 +2392,7 @@ function pitchShiftBuffer(ac, buffer, semis) {
 const DEFAULT_SETTINGS = { inputMode: 'mic', keyShift: 0, accVol: 1, micGain: 2.5, guideVol: 0.55, guideOn: true, micMonitor: false, echo: false, octaveIgnore: true, echoAmt: 0.4, autoNext: true };
 let settings = Object.assign({}, DEFAULT_SETTINGS);
 const SETTINGS_KEY = 'neon-karaoke-settings-v1';
-const SETTINGS_VER = 3;
+const SETTINGS_VER = 4;
 
 const state = {
   screen: 'home', phase: 'idle', song: null, duration: 0,
@@ -2407,9 +2413,9 @@ function loadSettings() {
     if (!p || typeof p !== 'object') return;
     if (['mic', 'keyboard', 'demo'].indexOf(p.inputMode) >= 0) settings.inputMode = p.inputMode;
     if (typeof p.accVol === 'number') settings.accVol = clamp(p.accVol, 0, 1);
-    if (typeof p.micGain === 'number') settings.micGain = clamp(p.micGain, 0.5, 3);
+    if (typeof p.micGain === 'number') settings.micGain = clamp(p.micGain, 0.5, 5);
     // v2 마이그레이션: 예전 기본값(65~85%)으로 저장된 반주 볼륨은 새 기본값 100%로 올린다
-    if (!(p.settingsVer >= SETTINGS_VER) && typeof p.accVol === 'number' && p.accVol <= 0.85) settings.accVol = 1;
+    if (!(p.settingsVer >= 2) && typeof p.accVol === 'number' && p.accVol <= 0.85) settings.accVol = 1;
     if (typeof p.guideVol === 'number') settings.guideVol = clamp(p.guideVol, 0, 1);
     if (typeof p.guideOn === 'boolean') settings.guideOn = p.guideOn;
     // v3 마이그레이션: 프리셋 11곡 전부에 가이드 멜로디가 생겼으니 가이드를 기본 ON으로 켠다
@@ -2418,6 +2424,8 @@ function loadSettings() {
     if (typeof p.echo === 'boolean') settings.echo = p.echo;
     if (typeof p.keyShift === 'number') settings.keyShift = 0; // 키는 곡마다 원키로 시작
     if (typeof p.octaveIgnore === 'boolean') settings.octaveIgnore = p.octaveIgnore;
+    // v4 마이그레이션: 예전 세션에 '옥타브 무시 OFF'가 남아 있으면 기본값 ON으로 되돌린다 (이후 사용자 토글은 그대로 존중)
+    if (!(p.settingsVer >= 4)) settings.octaveIgnore = true;
     if (typeof p.echoAmt === 'number') settings.echoAmt = clamp(p.echoAmt, 0, 1);
     if (typeof p.autoNext === 'boolean') settings.autoNext = p.autoNext;
   } catch (e) { /* ignore */ }
@@ -4812,7 +4820,7 @@ function bindEvents() {
     applyAudioSettings(); syncYtVolume(); saveSettings();
   });
   if ($('#micGain')) $('#micGain').addEventListener('input', ev => {
-    settings.micGain = clamp(Number(ev.target.value) / 100, 0.5, 3);
+    settings.micGain = clamp(Number(ev.target.value) / 100, 0.5, 5);
     $('#micGainVal').textContent = Math.round(settings.micGain * 100) + '%';
     applyAudioSettings(); saveSettings();
   });
@@ -6017,7 +6025,13 @@ function showResult(res) {
   $('#resBonusNote').textContent = res.bonus > 0 ? ('콤보 보너스 +' + res.bonus + '점 포함') : '콤보 보너스 없음';
   if (state.diag && !state.diag.saved) { state.diag.saved = true; saveDiagReport(report); }
   renderDiag(report);
-  const dd = $('#resDiagDetails'); if (dd) dd.open = false;
+  const dd = $('#resDiagDetails');
+  if (dd) {
+    const quickN = (report.quickActions || []).length;
+    dd.open = quickN > 0; // 추천 조치가 있으면 진단 카드를 펼쳐 한 번에 보여준다
+    const sumEl = dd.querySelector('summary');
+    if (sumEl) sumEl.textContent = quickN > 0 ? ('🩺 세션 진단 보기 · 추천 조치 ' + quickN + '개') : '🩺 세션 진단 보기';
+  }
   // queue: next song info + auto next countdown
   clearAutoNext();
   const nextWrap = $('#resNextWrap');
@@ -6307,13 +6321,14 @@ function buildDiagReport(res) {
   const rmsAvg = d.rmsCount > 0 ? d.rmsSum / d.rmsCount : 0;
   const syncEst = guide ? estimateTargetSync() : null;
   const sugg = [], apply = {};
+  const mgNow = settings.micGain != null ? settings.micGain : 2.5;
+  const clipping = d.rmsPeak > 0.7 || rmsAvg > 0.22;
   if (settings.inputMode === 'mic') {
-    const mg = settings.micGain != null ? settings.micGain : 2.5;
-    if (d.rmsPeak > 0.7 || rmsAvg > 0.22) {
+    if (clipping) {
       sugg.push('음량이 너무 커서 찌그러질 수 있어요. 마이크 감도를 낮춰 보세요.');
-      if (mg > 0.5) apply.micGain = clamp(Math.round((mg - 0.5) * 100) / 100, 0.5, 3);
-    } else if (detRate < 55 && (rmsAvg < 0.02 || mg >= 3)) {
-      if (mg < 3) { sugg.push('음정 검출률이 낮고 입력이 작아요. 마이크 감도를 올려 보세요.'); apply.micGain = clamp(Math.round((mg + 0.5) * 100) / 100, 0.5, 3); }
+      if (mgNow > 0.5) apply.micGain = clamp(Math.round((mgNow - 0.5) * 100) / 100, 0.5, 5);
+    } else if (detRate < 55 && (rmsAvg < 0.02 || mgNow >= 5)) {
+      if (mgNow < 5) { const upG = clamp(Math.round((mgNow + 1) * 100) / 100, 0.5, 5); sugg.push('음정 검출률이 낮고 입력이 작아요. 마이크 감도를 ' + Math.round(upG * 100) + '%로 올려 보세요.'); apply.micGain = upG; }
       else sugg.push('음정 검출률이 낮아요. 마이크를 입에 가깝게, 반주 소리가 마이크에 섞이지 않게 이어폰을 써 보세요.');
     } else if (detRate < 55) {
       sugg.push('음정 검출률이 낮아요. 마이크를 입에 가깝게, 반주 소리가 마이크에 섞이지 않게 이어폰을 써 보세요.');
@@ -6327,11 +6342,26 @@ function buildDiagReport(res) {
       apply.targetOffset = newOff;
     }
   }
+  let meanSigned = null, meanAbs = null;
+  if (guide && d.centsCount > 0) {
+    meanSigned = Math.round(d.centsSignedSum / d.centsCount);
+    meanAbs = Math.round(d.centsAbsSum / d.centsCount);
+  }
   if (guide && d.centsCount > 50) {
     const bias = d.centsSignedSum / d.centsCount;
-    if (bias > 45) sugg.push('전반적으로 음정이 높게 잡혀요(평균 +' + Math.round(bias) + '센트). 키를 −1 해보거나 목표음 채보 차이일 수 있어요.');
+    if (!settings.octaveIgnore && Math.abs(bias) >= 500) {
+      sugg.push('평균 ' + Math.round(bias) + '센트 차이 — 거의 한 옥타브 다르게 잡혔어요(목표음 평균 ' + midiToName(Math.round(avgMelodyMidi())) + '). \'옥타브 무시\'를 켜면 한 옥타브 높게/낮게 불러도 같은 음으로 인정해요.');
+    } else if (bias > 45) sugg.push('전반적으로 음정이 높게 잡혀요(평균 +' + Math.round(bias) + '센트). 키를 −1 해보거나 목표음 채보 차이일 수 있어요.');
     else if (bias < -45) sugg.push('전반적으로 음정이 낮게 잡혀요(평균 ' + Math.round(bias) + '센트). 키를 +1 해보거나 목표음 채보 차이일 수 있어요.');
+    if (meanAbs > 250) sugg.push('가이드 목표음과 차이가 커요(평균 ' + meanAbs + '센트). 기본 프리셋 가이드는 곡의 주선율을 간이 채보한 것이라 실제 가창·애드리브와 다를 수 있어요. \'보컬 채점 2.0(가이드 OFF)\'으로도 불러 보세요.');
   }
+  // 원탭 추천 조치 (진단 카드 버튼)
+  const quickActions = [];
+  if (guide && !settings.octaveIgnore && meanSigned !== null && Math.abs(meanSigned) >= 500) quickActions.push('octave');
+  if (settings.inputMode === 'mic' && detRate < 35 && !clipping) quickActions.push('gain');
+  if (guide && meanAbs !== null && meanAbs > 250) quickActions.push('guideOff');
+  // 감도 조절은 위 원탭 버튼이 담당 — '제안 적용하기'에 같은 감도 변경이 중복으로 뜨지 않게 한다
+  if (quickActions.indexOf('gain') >= 0) delete apply.micGain;
   if (!sugg.length) sugg.push('뚜렷한 문제는 안 보여요. 지금 설정이 괜찮아요.');
   state.lastDiagSuggestion = apply;
   return {
@@ -6345,14 +6375,65 @@ function buildDiagReport(res) {
       detectionRatePct: detRate,
       voicedFrames: d.voicedFrames, targetFrames: d.targetFrames, voicedTargetFrames: d.voicedTargetFrames,
       meanAbsCents: guide ? (d.centsCount ? Math.round(d.centsAbsSum / d.centsCount) : null) : (d.freeCents ? Math.round(d.freeAbsSum / d.freeCents) : null),
-      meanSignedCents: guide ? (d.centsCount ? Math.round(d.centsSignedSum / d.centsCount) : null) : null,
+      meanSignedCents: meanSigned,
       centsBuckets: guide ? d.buckets : null,
     },
     volume: { rmsAvg: Math.round(rmsAvg * 10000) / 10000, rmsPeak: Math.round(d.rmsPeak * 10000) / 10000 },
     syncEstimate: syncEst,
+    quickActions: quickActions,
     suggestions: sugg,
     note: '마이크 원음은 녹음·전송하지 않았고 수치만 이 기기에 저장했어요.',
   };
+}
+function avgMelodyMidi() {
+  const song = state.song; if (!song) return 64;
+  const notes = isGuideSong() ? notesOf(song) : [];
+  if (!notes.length) return 64;
+  let s = 0; for (let i = 0; i < notes.length; i++) s += notes[i].midi;
+  return s / notes.length + (settings.keyShift || 0);
+}
+function renderDiagQuickActions(report) {
+  const box = $('#diagQuickActions'); if (!box) return;
+  const acts = (report && report.quickActions) || [];
+  const mg = settings.micGain != null ? settings.micGain : 2.5;
+  const items = [];
+  if (acts.indexOf('octave') >= 0) {
+    if (settings.octaveIgnore) items.push('<button type="button" class="diag-quick-btn is-done" disabled data-diag-action="octave">✅ 옥타브 무시 ON 적용됨</button>');
+    else items.push('<button type="button" class="diag-quick-btn" data-diag-action="octave">🎚 옥타브 무시 ON 켜기</button>');
+  }
+  if (acts.indexOf('gain') >= 0) {
+    if (mg >= 5 - 1e-9) items.push('<button type="button" class="diag-quick-btn is-done" disabled data-diag-action="gain">✅ 마이크 감도 500% (최대)</button>');
+    else {
+      const next = clamp(Math.round((mg + 1) * 100) / 100, 0.5, 5);
+      items.push('<button type="button" class="diag-quick-btn" data-diag-action="gain">🎙 마이크 감도 ' + Math.round(next * 100) + '%로 올리기 (+100%)</button>');
+    }
+  }
+  if (acts.indexOf('guideOff') >= 0) {
+    if (!settings.guideOn) items.push('<button type="button" class="diag-quick-btn is-done" disabled data-diag-action="guideOff">✅ 보컬 채점 2.0으로 전환됨</button>');
+    else items.push('<button type="button" class="diag-quick-btn" data-diag-action="guideOff">🎤 보컬 채점 2.0으로 전환 (가이드 OFF)</button>');
+  }
+  box.innerHTML = items.join('');
+  box.hidden = !items.length;
+}
+function applyDiagQuickAction(act) {
+  const report = state.lastDiagReport; if (!report) return;
+  let msg = '';
+  if (act === 'octave') {
+    settings.octaveIgnore = true;
+    msg = '🎚 옥타브 무시 ON — 다시 부르면 한 옥타브 높게/낮게 불러도 같은 음으로 인정해요.';
+  } else if (act === 'gain') {
+    const mg = settings.micGain != null ? settings.micGain : 2.5;
+    const next = clamp(Math.round((mg + 1) * 100) / 100, 0.5, 5);
+    settings.micGain = next;
+    msg = '🎙 마이크 감도 ' + Math.round(next * 100) + '%로 올렸어요 — 다시 불러서 확인해 보세요.';
+  } else if (act === 'guideOff') {
+    if (!(state.song && state.song.guideCap)) return;
+    settings.guideOn = false;
+    msg = '🎤 보컬 채점 2.0으로 전환 — 다시 부르면 가이드 없이 내 목소리로 채점해요.';
+  } else return;
+  applyAudioSettings(); saveSettings(); syncSettingsUI();
+  renderDiagQuickActions(report);
+  if (msg) toast(msg, 3200);
 }
 function saveDiagReport(report) {
   try {
@@ -6375,6 +6456,7 @@ function renderDiag(report) {
   if (report.syncEstimate) html += (b ? '<br>' : '') + '싱크 추정 오프셋 ' + (report.syncEstimate.bestOffsetSec > 0 ? '+' : '') + report.syncEstimate.bestOffsetSec.toFixed(1) + '초 (오차 개선 ' + report.syncEstimate.improvementCents + '센트)';
   html += '<div class="diag-sugg">💡 ' + report.suggestions.map(s => escapeHtml(s)).join('<br>💡 ') + '</div>';
   box.innerHTML = html;
+  renderDiagQuickActions(report);
   const applyBtn = $('#diagApplyBtn');
   const sug = state.lastDiagSuggestion || {};
   const parts = [];
@@ -6389,7 +6471,7 @@ function applyDiagSuggestion() {
   const sug = state.lastDiagSuggestion; if (!sug) return;
   const applied = [];
   if (sug.micGain !== undefined) {
-    settings.micGain = clamp(sug.micGain, 0.5, 3);
+    settings.micGain = clamp(sug.micGain, 0.5, 5);
     applyAudioSettings(); saveSettings(); syncSettingsUI();
     applied.push('마이크 감도 ' + Math.round(settings.micGain * 100) + '%');
   }
@@ -6398,6 +6480,7 @@ function applyDiagSuggestion() {
     applied.push('목표음 싱크 ' + targetOffsetText(sug.targetOffset));
   }
   const b = $('#diagApplyBtn'); if (b) b.hidden = true;
+  renderDiagQuickActions(state.lastDiagReport);
   if (applied.length) toast('제안을 적용했어요 — ' + applied.join(' · ') + '. 다시 불러서 비교해 보세요.', 3400);
 }
 async function copyDiagReport() {
@@ -6529,6 +6612,11 @@ function v2Init() {
   const dcb = $('#diagCopyBtn'); if (dcb) dcb.addEventListener('click', copyDiagReport);
   const ddb = $('#diagDlBtn'); if (ddb) ddb.addEventListener('click', downloadDiagReport);
   const dab = $('#diagApplyBtn'); if (dab) dab.addEventListener('click', applyDiagSuggestion);
+  const dqb = $('#diagQuickActions');
+  if (dqb) dqb.addEventListener('click', ev => {
+    const qb = ev.target.closest ? ev.target.closest('[data-diag-action]') : null;
+    if (qb && !qb.disabled) applyDiagQuickAction(qb.dataset.diagAction);
+  });
   // 유튜브 ↔ 내장 반주 전환
   const ysb = $('#ytSynthBtn');
   if (ysb) ysb.addEventListener('click', () => {
