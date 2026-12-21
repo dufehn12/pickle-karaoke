@@ -2785,6 +2785,7 @@ function badWarning() {
 }
 
 /* ---------- judgement flash + particles ---------- */
+let judgeFlashTimer = null, comboPopTimer = null;
 function flashJudge(j, combo, quiet) {
   const el = $('#judgeFlash'), c = $('#comboPop');
   if (!el) return;
@@ -2793,12 +2794,16 @@ function flashJudge(j, combo, quiet) {
     void el.offsetWidth;
     el.textContent = j === 'PERFECT' ? 'PERFECT!' : j === 'GREAT' ? 'GREAT!' : j === 'GOOD' ? 'GOOD!' : 'MISS';
     el.classList.add('show', j.toLowerCase());
+    // 판정 문구는 잠깐만 보여주고 사라져 목표음 막대·가사 라벨을 가리지 않게 한다
+    clearTimeout(judgeFlashTimer);
+    judgeFlashTimer = setTimeout(() => el.classList.remove('show'), 850);
   }
   if (c) {
     c.classList.remove('show');
     void c.offsetWidth;
-    if (j !== 'MISS' && combo >= 2) { c.textContent = '🔥 ' + combo + ' COMBO'; c.classList.add('show'); }
-    else if (j === 'MISS' && !quiet) { c.textContent = '콤보 끊김'; c.classList.add('show'); }
+    clearTimeout(comboPopTimer);
+    if (j !== 'MISS' && combo >= 2) { c.textContent = '🔥 ' + combo + ' COMBO'; c.classList.add('show'); comboPopTimer = setTimeout(() => c.classList.remove('show'), 1500); }
+    else if (j === 'MISS' && !quiet) { c.textContent = '콤보 끊김'; c.classList.add('show'); comboPopTimer = setTimeout(() => c.classList.remove('show'), 1500); }
   }
 }
 
