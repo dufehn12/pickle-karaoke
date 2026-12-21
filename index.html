@@ -1567,7 +1567,7 @@ function validateSong(song) {
    ============================================================ */
 let ctx = null;
 let master = null, comp = null, songOut = null, musicBus = null, guideBus = null;
-let micHP = null, micGainNode = null, micDry = null, echoDelay = null, echoFb = null, echoWet = null, analyser = null;
+let micHP = null, micPitchLP = null, micGainNode = null, micDry = null, echoDelay = null, echoFb = null, echoWet = null, analyser = null;
 let synthBus = null;
 const SYNTH_TRIM = 1.75; // 내장 신스 반주 출력 보정 (예전 레벨 대비 ~1.75배)
 let noiseBuf = null;
@@ -1608,10 +1608,19 @@ function ensureAudio() {
   echoDelay.connect(echoLP); echoLP.connect(echoWet); echoWet.connect(master);
   echoLP.connect(echoFb); echoFb.connect(echoDelay);
 
+  // 피치 분석 경로 전용 보컬 대역 프리필터 (micHP 하이패스 → micPitchLP 로우패스 → analyser)
+  // 모니터/에코 경로(micHP → micDry/echoDelay)에는 영향 없음
+  const _pcfg = (globalThis.__pitchEngine && globalThis.__pitchEngine.CFG) || {};
+  micPitchLP = ctx.createBiquadFilter();
+  micPitchLP.type = 'lowpass';
+  micPitchLP.frequency.value = _pcfg.PRE_LP_HZ != null ? _pcfg.PRE_LP_HZ : 2200;
+  micPitchLP.Q.value = _pcfg.PRE_LP_Q != null ? _pcfg.PRE_LP_Q : 0.707;
+  micHP.connect(micPitchLP);
+
   analyser = ctx.createAnalyser();
-  analyser.fftSize = 2048;
+  analyser.fftSize = _pcfg.FRAME_SIZE != null ? _pcfg.FRAME_SIZE : 4096;
   analyser.smoothingTimeConstant = 0;
-  micHP.connect(analyser);
+  micPitchLP.connect(analyser);
   analyserFloat = new Float32Array(analyser.fftSize);
   analyserBytes = new Uint8Array(analyser.fftSize);
 
@@ -1983,15 +1992,263 @@ function stopScheduler() {
 }
 
 /* ============================================================
-   PITCH DETECTION  (Autocorrelation F0 + noise gate + octave smoothing)
+   PITCH DETECTION — YIN 피치 엔진
+   (Difference function + CMNDF + 포물선 보간 + 보컬 대역 프리필터
+    + 옥타브 연속성 보정 + 3프레임 중앙값/히스테리시스 트래커)
    ============================================================ */
-const PITCH = { ds: null, sq: null, corr: null, outMidi: null, prevMidi: null, hz: 0, clarity: 0, rms: 0, silentT: 0, jumpCount: 0, jumpTarget: null, freq: 0 };
-function resetPitchState() {
-  PITCH.outMidi = null; PITCH.prevMidi = null; PITCH.hz = 0; PITCH.clarity = 0; PITCH.rms = 0;
-  PITCH.silentT = 0; PITCH.jumpCount = 0; PITCH.jumpTarget = null; PITCH.freq = 0;
-}
+/* ============================================================
+   PITCH ENGINE — YIN (Difference function + CMNDF + parabolic interpolation)
+   + 보컬 대역 프리필터 + 옥타브 연속성 보정 + 3프레임 중앙값/히스테리시스 트래커
+   ============================================================ */
+(function (global) {
+  'use strict';
 
-/* downsample the analyser's time-domain buffer by 2 (halves autocorrelation cost) */
+  const PITCH_CFG = {
+    FRAME_SIZE: 4096,        // analyser.fftSize (85ms @48k, 93ms @44.1k)
+    PRE_HP_HZ: 70,           // 기존 micHP 하이패스 (그대로 유지)
+    PRE_LP_HZ: 2200,         // 피치 분석 경로 전용 로우패스 (보컬 대역 프리필터)
+    PRE_LP_Q: 0.707,
+    F_MIN: 88,               // 탐색 하한 Hz (남성 G2=98Hz + 비브라토·저음 여유, 반주 저음 베이스 제외)
+    F_MAX: 1200,             // 탐색 상한 Hz (C6=1046Hz + 여유)
+    YIN_THRESH: 0.22,        // CMNDF 첫 극소값이 이 값보다 작으면 주기로 채택
+    MAX_CMNDF: 0.30,         // 허용 최대 CMNDF (이보다 크면 무성음/노이즈)
+    OCT_RATIO: 0.40,         // 2·3배 주기 쪽 CMNDF가 이 비율보다 더 깊으면 기본음으로 보정
+    OCT_MIN_DROP: 0.05,      // 옥타브 하향 보정 최소 차이
+    RMS_GATE: 0.006,         // 노이즈 게이트 (마이크 감도 증폭 후 기준)
+    SILENCE_HOLD: 0.07,      // 짧은 무성 구간 유지 시간 (조용할 때)
+    SILENCE_HOLD_LOUD: 0.13, // 신호 레벨이 또렷할 때(반주 어택 등) 유지 시간
+    LOUD_RMS: 0.045,         // 이 RMS 이상이면 '또렷한 신호 있음'으로 판단
+    MEDIAN_N: 3,             // 중앙값 필터 프레임 수
+    OCT_BAND_LO: 9.5,        // 옥타브 도약으로 의심할 반음 간격
+    OCT_BAND_HI: 14.5,
+    OCT_PERSIST: 6,          // 진짜 옥타브 도약으로 인정하기 위한 연속 프레임 수 (~100ms)
+    JUMP_FAST: 0.9,          // 반음 이상 벌어지면 실제 음 이동으로 보고 빠르게 따라감
+    DEADBAND: 0.03,          // 반음 히스테리시스 (3센트)
+    FOLLOW_ALPHA: 0.85       // 작은 연속 변화 추종 계수
+  };
+
+  const PITCH = {
+    ds: null, d: null, c: null,
+    outMidi: null, prevMidi: null, hz: 0, clarity: 0, rms: 0, silentT: 0, freq: 0,
+    hist: new Float32Array(8), histN: 0, octCount: 0, octTarget: 0, octLastRaw: 0,
+    pending: 0, pendingMidi: 0
+  };
+
+  function resetPitchState() {
+    PITCH.outMidi = null; PITCH.prevMidi = null; PITCH.hz = 0; PITCH.clarity = 0; PITCH.rms = 0;
+    PITCH.silentT = 0; PITCH.freq = 0; PITCH.histN = 0; PITCH.octCount = 0; PITCH.octTarget = 0; PITCH.octLastRaw = 0;
+    PITCH.pending = 0; PITCH.pendingMidi = 0;
+  }
+
+  /* 2배 다운샘플 (분석 대역 절반, 연산량 절반) */
+  function downsampleHalf(src) {
+    const len = src.length, half = len >> 1;
+    if (!PITCH.ds || PITCH.ds.length !== half) PITCH.ds = new Float32Array(half);
+    const ds = PITCH.ds;
+    for (let i = 0; i < half; i++) ds[i] = (src[2 * i] + src[2 * i + 1]) * 0.5;
+    return ds;
+  }
+
+  /* YIN 피치 추정: buf = 2배 다운샘플된 시간영역 샘플, sr = 그 샘플레이트 */
+  function autoCorrelate(buf, sr) {
+    const n = buf.length;
+    let sumSq = 0;
+    for (let i = 0; i < n; i++) { const v = buf[i]; sumSq += v * v; }
+    const rms = Math.sqrt(sumSq / n);
+    if (rms < PITCH_CFG.RMS_GATE) return { midi: null, freq: 0, clarity: 0, rms };
+
+    const minTau = Math.max(2, Math.floor(sr / PITCH_CFG.F_MAX));
+    const maxTau = Math.min(n - 3, Math.floor(sr / PITCH_CFG.F_MIN));
+    if (maxTau <= minTau + 2) return { midi: null, freq: 0, clarity: 0, rms };
+    if (!PITCH.d || PITCH.d.length < maxTau + 4) {
+      PITCH.d = new Float32Array(maxTau + 8);
+      PITCH.c = new Float32Array(maxTau + 8);
+    }
+    const d = PITCH.d, c = PITCH.c;
+    const W = n - maxTau;
+
+    /* 1) Difference function  d(tau) = Σ_{j<W} (x[j] - x[j+tau])^2 */
+    for (let tau = 1; tau <= maxTau; tau++) {
+      let s = 0;
+      for (let i = 0; i < W; i++) { const df = buf[i] - buf[i + tau]; s += df * df; }
+      d[tau] = s;
+    }
+    /* 2) CMNDF  d'(tau) = d(tau) / ((1/tau) Σ_{j<=tau} d(j)) */
+    let rs = 0; c[0] = 1;
+    for (let tau = 1; tau <= maxTau; tau++) {
+      rs += d[tau];
+      c[tau] = rs > 1e-20 ? (d[tau] * tau) / rs : 1;
+    }
+    /* 3) 첫 극소값: threshold 미만이면 내려가며 정지 */
+    let tauEst = -1;
+    for (let tau = minTau; tau <= maxTau; tau++) {
+      if (c[tau] < PITCH_CFG.YIN_THRESH) {
+        while (tau + 1 <= maxTau && c[tau + 1] < c[tau]) tau++;
+        tauEst = tau; break;
+      }
+    }
+    /* 3b) threshold 미만 극소가 없으면 MAX_CMNDF 미만의 첫 로컬 미니멈 (노이즈는 여기서 걸러짐) */
+    if (tauEst < 0) {
+      for (let tau = minTau + 1; tau < maxTau; tau++) {
+        if (c[tau] <= c[tau - 1] && c[tau] <= c[tau + 1] && c[tau] < PITCH_CFG.MAX_CMNDF) { tauEst = tau; break; }
+      }
+      if (tauEst < 0) return { midi: null, freq: 0, clarity: 0, rms };
+    }
+    /* 4) 2·3차 배음 우세 시 옥타브 상승 오류 보정: 2·3배 주기의 딥이 더 깊으면 기본음 주기 채택 */
+    if (c[tauEst] > PITCH_CFG.OCT_MIN_DROP) {
+      for (let mult = 2; mult <= 3; mult++) {
+        const t = tauEst * mult;
+        if (t > maxTau - 1) break;
+        const lo = Math.max(minTau, t - 2), hi = Math.min(maxTau, t + 2);
+        let bT = t, bV = c[t];
+        for (let k = lo; k <= hi; k++) if (c[k] < bV) { bV = c[k]; bT = k; }
+        const localMin = (bT > minTau && bT < maxTau) ? (c[bT] <= c[bT - 1] && c[bT] <= c[bT + 1]) : false;
+        if (localMin && bV < c[tauEst] * PITCH_CFG.OCT_RATIO && (c[tauEst] - bV) > PITCH_CFG.OCT_MIN_DROP && bV < PITCH_CFG.MAX_CMNDF) tauEst = bT;
+      }
+    }
+    /* 5) 포물선 보간 */
+    const y0 = c[tauEst - 1], y1 = c[tauEst], y2 = c[tauEst + 1];
+    const den = y0 - 2 * y1 + y2;
+    let delta = den !== 0 ? (0.5 * (y0 - y2)) / den : 0;
+    if (delta > 1) delta = 1; else if (delta < -1) delta = -1;
+    const freq = sr / (tauEst + delta);
+    if (!isFinite(freq) || freq < PITCH_CFG.F_MIN * 0.9 || freq > PITCH_CFG.F_MAX * 1.1) return { midi: null, freq: 0, clarity: 0, rms };
+    const midi = 69 + 12 * Math.log2(freq / 440);
+    return { midi, freq, clarity: 1 - c[tauEst], rms };
+  }
+
+  function midiToHzLocal(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  /* 트래커: 옥타브 연속성 + 3프레임 중앙값 필터 + 반음 히스테리시스 + 빠른 음 이동 추종 */
+  function trackerUpdate(rawMidi, clarity, dt, rms) {
+    if (rms != null) PITCH.rms = rms;
+    if (rawMidi == null) {
+      PITCH.silentT += dt;
+      PITCH.histN = 0;
+      PITCH.octCount = 0;
+      PITCH.pending = 0;
+      const hold = PITCH.rms >= PITCH_CFG.LOUD_RMS ? PITCH_CFG.SILENCE_HOLD_LOUD : PITCH_CFG.SILENCE_HOLD;
+      if (PITCH.silentT > hold) {
+        PITCH.outMidi = null; PITCH.prevMidi = null; PITCH.hz = 0; PITCH.clarity = 0;
+      }
+      return PITCH.outMidi;
+    }
+    PITCH.clarity = clarity;
+
+    let val = rawMidi;
+    const out = PITCH.outMidi;
+    const afterGap = PITCH.histN === 0;
+
+    /* 처음·짧은 끊김 뒤 돌아온 음: 지금까지 음과 크게 다르고 확신도가 낮으면 2프레임 확인 후 채택 */
+    if (clarity < 0.85 && (out == null || Math.abs(rawMidi - out) > 2.4)) {
+      if (PITCH.pending > 0 && Math.abs(rawMidi - PITCH.pendingMidi) <= 1.2) PITCH.pending++;
+      else { PITCH.pending = 1; PITCH.pendingMidi = rawMidi; }
+      if (PITCH.pending < 2) {
+        PITCH.silentT += dt;
+        if (PITCH.silentT > PITCH_CFG.SILENCE_HOLD_LOUD) {
+          PITCH.outMidi = null; PITCH.prevMidi = null; PITCH.hz = 0; PITCH.clarity = 0; PITCH.pending = 0;
+        }
+        return PITCH.outMidi;
+      }
+      PITCH.pending = 0;
+    } else {
+      PITCH.pending = 0;
+    }
+    PITCH.silentT = 0;
+
+    if (out != null && !afterGap) {
+      const d = rawMidi - out;
+      const ad = Math.abs(d);
+      let octOff = 0;
+      if (ad >= PITCH_CFG.OCT_BAND_LO && ad <= PITCH_CFG.OCT_BAND_HI) octOff = 12 * Math.sign(d);
+      else if (ad >= 21.5 && ad <= 26.5) octOff = 24 * Math.sign(d);
+      if (octOff) {
+        const folded = rawMidi - octOff;
+        if (Math.abs(folded - out) <= 2.4) {
+          /* 옥타브 오류(f0/2, 2f0) 의심: 현재 옥타브로 접어서 추종, 지속되면 진짜 도약으로 인정 */
+          if (PITCH.octCount > 0 && Math.sign(octOff) === Math.sign(PITCH.octTarget - out) && Math.abs(rawMidi - PITCH.octLastRaw) <= 1.2) PITCH.octCount++;
+          else { PITCH.octCount = 1; PITCH.octTarget = rawMidi; }
+          PITCH.octLastRaw = rawMidi;
+          if (PITCH.octCount >= PITCH_CFG.OCT_PERSIST) {
+            /* 진짜 옥타브 도약 확정: 히스토리를 비우고 새 옥타브로 바로 전환 */
+            PITCH.octCount = 0; PITCH.octTarget = 0; PITCH.histN = 0; val = rawMidi;
+          } else {
+            val = folded;
+          }
+        } else {
+          PITCH.octCount = 0; PITCH.octTarget = 0; PITCH.octLastRaw = rawMidi;
+        }
+      } else {
+        PITCH.octCount = 0; PITCH.octTarget = 0; PITCH.octLastRaw = rawMidi;
+      }
+    } else {
+      /* 끊김 뒤 재진입: 새 음은 그대로 받아들임(옥타브 접기 없음) */
+      PITCH.octCount = 0; PITCH.octTarget = 0; PITCH.octLastRaw = rawMidi;
+    }
+
+    /* 중앙값 필터 (최근 3프레임) + 빠른 연속 활공(글라이드)에서는 최신값 추종 */
+    const hist = PITCH.hist, N = PITCH_CFG.MEDIAN_N;
+    if (PITCH.histN < N) hist[PITCH.histN++] = val;
+    else {
+      for (let i = 1; i < N; i++) hist[i - 1] = hist[i];
+      hist[N - 1] = val;
+    }
+    let m, trend = false;
+    if (PITCH.histN === 1) m = hist[0];
+    else if (PITCH.histN === 2) m = hist[1];
+    else if (N === 3) {
+      const a = hist[0], b = hist[1], c2 = hist[2];
+      m = Math.max(Math.min(a, b), Math.min(Math.max(a, b), c2));
+      /* 세 프레임이 같은 방향으로 뚜렷하게(>=0.45반음/프레임 ≈ 27반음/s) 움직이면 지연 없이 최신값 사용 */
+      if (Math.abs(b - a) >= 0.45 && Math.abs(c2 - b) >= 0.45 && (b - a) * (c2 - b) > 0) { m = c2; trend = true; }
+    } else m = val;
+
+    if (PITCH.outMidi == null) {
+      PITCH.outMidi = m;
+    } else {
+      const d = m - PITCH.outMidi;
+      const ad = Math.abs(d);
+      if (trend && ad >= 0.45) {
+        PITCH.outMidi = m;
+      } else if (ad < PITCH_CFG.DEADBAND) {
+        /* 히스테리시스: 3센트 미만 미세 떨림은 유지 */
+      } else if (ad > PITCH_CFG.JUMP_FAST) {
+        PITCH.outMidi = m;
+      } else {
+        PITCH.outMidi = PITCH.outMidi + d * PITCH_CFG.FOLLOW_ALPHA;
+      }
+    }
+    PITCH.prevMidi = rawMidi;
+    PITCH.hz = midiToHzLocal(PITCH.outMidi);
+    PITCH.freq = PITCH.hz;
+    return PITCH.outMidi;
+  }
+
+  /* 전체 프레임(analyser.fftSize @ sr) → 2배 다운샘플 → YIN */
+  function analyzeFrame(frame, sr) {
+    const ds = downsampleHalf(frame);
+    return autoCorrelate(ds, sr / 2);
+  }
+
+  global.PITCH = PITCH;
+  global.resetPitchState = resetPitchState;
+  global.autoCorrelate = autoCorrelate;
+  global.trackerUpdate = trackerUpdate;
+  global.downsampleHalf = downsampleHalf;
+  global.analyzePitchFrame = analyzeFrame;
+  global.__pitchEngine = {
+    CFG: PITCH_CFG,
+    PITCH,
+    reset: resetPitchState,
+    downsampleHalf,
+    autoCorrelate,
+    analyzeFrame,
+    trackerUpdate,
+    midiToHz: midiToHzLocal
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* analyser 시간영역 버퍼를 2배 다운샘플 (분석 대역 절반, 연산량 절반) */
 function readAnalyserFloat() {
   if (!analyser) return null;
   if (typeof analyser.getFloatTimeDomainData === 'function') {
@@ -2000,91 +2257,7 @@ function readAnalyserFloat() {
     analyser.getByteTimeDomainData(analyserBytes);
     for (let i = 0; i < analyserBytes.length; i++) analyserFloat[i] = (analyserBytes[i] - 128) / 128;
   }
-  const len = analyserFloat.length, half = len >> 1;
-  if (!PITCH.ds || PITCH.ds.length !== half) PITCH.ds = new Float32Array(half);
-  const ds = PITCH.ds;
-  for (let i = 0; i < half; i++) ds[i] = (analyserFloat[2 * i] + analyserFloat[2 * i + 1]) * 0.5;
-  return { buf: ds, sr: ctx.sampleRate / 2 };
-}
-
-function autoCorrelate(buf, sr) {
-  const n = buf.length;
-  let sumSq = 0;
-  for (let i = 0; i < n; i++) { const v = buf[i]; sumSq += v * v; }
-  const rms = Math.sqrt(sumSq / n);
-  if (rms < 0.006) return { midi: null, freq: 0, clarity: 0, rms }; // noise gate (감도 증폭 + 완화한 임계값)
-  if (!PITCH.sq || PITCH.sq.length !== n + 1) PITCH.sq = new Float32Array(n + 1);
-  const sq = PITCH.sq; sq[0] = 0;
-  for (let i = 0; i < n; i++) sq[i + 1] = sq[i] + buf[i] * buf[i];
-  const minLag = Math.max(2, Math.floor(sr / 1100));
-  const maxLag = Math.min(n - 3, Math.floor(sr / 65));
-  if (!PITCH.corr || PITCH.corr.length < maxLag + 2) PITCH.corr = new Float32Array(maxLag + 2);
-  const corr = PITCH.corr;
-  let best = 0, bestLag = -1;
-  for (let lag = minLag; lag <= maxLag; lag++) {
-    let s = 0;
-    const m = n - lag;
-    for (let i = 0; i < m; i++) s += buf[i] * buf[i + lag];
-    const c = s / (Math.sqrt(sq[m] * (sq[n] - sq[lag])) + 1e-12);
-    corr[lag] = c;
-    if (c > best) { best = c; bestLag = lag; }
-  }
-  if (best < 0.62 || bestLag < 0) return { midi: null, freq: 0, clarity: best, rms };
-  // prefer the shortest-lag local peak close to the global best (avoids sub-octave errors)
-  let chosen = bestLag;
-  for (let lag = minLag + 1; lag < maxLag; lag++) {
-    if (corr[lag] > corr[lag - 1] && corr[lag] >= corr[lag + 1] && corr[lag] >= 0.93 * best) { chosen = lag; break; }
-  }
-  const y0 = corr[chosen - 1], y1 = corr[chosen], y2 = corr[chosen + 1];
-  const denom = y0 - 2 * y1 + y2;
-  let sh = denom !== 0 ? 0.5 * (y0 - y2) / denom : 0;
-  sh = clamp(sh, -1, 1);
-  const freq = sr / (chosen + sh);
-  if (!isFinite(freq) || freq < 60 || freq > 1200) return { midi: null, freq: isFinite(freq) ? freq : 0, clarity: best, rms };
-  const midi = 69 + 12 * Math.log2(freq / 440);
-  return { midi, freq, clarity: corr[chosen], rms };
-}
-
-/* smoothing: octave-jump guard + light EMA; holds briefly through consonant gaps */
-function trackerUpdate(rawMidi, clarity, dt, rms) {
-  if (rms != null) PITCH.rms = rms;
-  if (rawMidi == null) {
-    PITCH.silentT += dt;
-    if (PITCH.silentT > 0.1) {
-      PITCH.outMidi = null; PITCH.prevMidi = null; PITCH.hz = 0; PITCH.clarity = 0;
-      PITCH.jumpCount = 0; PITCH.jumpTarget = null;
-    }
-    return PITCH.outMidi;
-  }
-  PITCH.silentT = 0;
-  PITCH.clarity = clarity;
-  if (PITCH.outMidi == null || PITCH.prevMidi == null) {
-    PITCH.prevMidi = rawMidi; PITCH.outMidi = rawMidi;
-    PITCH.jumpCount = 0; PITCH.jumpTarget = null;
-    PITCH.hz = midiToFreq(rawMidi); PITCH.freq = PITCH.hz;
-    return PITCH.outMidi;
-  }
-  const cur = PITCH.outMidi;
-  const d = rawMidi - cur;
-  if (Math.abs(Math.abs(d) - 12) < 2.5) {
-    // candidate octave jump: fold back toward current octave and require persistence
-    const folded = rawMidi - Math.sign(d) * 12;
-    if (PITCH.jumpTarget != null && Math.abs(folded - PITCH.jumpTarget) < 1.5) PITCH.jumpCount++;
-    else { PITCH.jumpTarget = folded; PITCH.jumpCount = 1; }
-    if (PITCH.jumpCount >= 5) {
-      PITCH.outMidi = rawMidi; PITCH.prevMidi = rawMidi; PITCH.jumpCount = 0; PITCH.jumpTarget = null;
-    } else if (Math.abs(folded - cur) < 2.2) {
-      PITCH.outMidi = cur + (folded - cur) * 0.3;
-    }
-  } else {
-    PITCH.jumpCount = 0; PITCH.jumpTarget = null;
-    const alpha = Math.abs(d) > 1.3 ? 0.72 : 0.34;
-    PITCH.outMidi = cur + d * alpha;
-  }
-  PITCH.prevMidi = rawMidi;
-  PITCH.hz = midiToFreq(PITCH.outMidi);
-  PITCH.freq = PITCH.hz;
-  return PITCH.outMidi;
+  return { buf: downsampleHalf(analyserFloat), sr: ctx.sampleRate / 2 };
 }
 
 /* ============================================================
@@ -3872,7 +4045,7 @@ function syncSettingsUI() {
   const kt = keyText(song, settings.keyShift);
   $$('#inputModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === settings.inputMode));
   const hints = {
-    mic: '마이크를 켜고 실제 목소리로 불러요. (자기상관 F0 감지 + 노이즈 게이트 + 옥타브 보정)',
+    mic: '마이크를 켜고 실제 목소리로 불러요. (YIN 피치 감지 + 보컬 대역 프리필터 + 옥타브 보정 + 중앙값 안정화)',
     keyboard: '노래 화면의 가상 건반(자판 A~;)을 누르고 있는 동안 그 음정으로 불러요.',
     demo: '가상 목소리가 노래를 따라 자동으로 불러요. 화면·채점 동작 확인용!',
   };
@@ -5899,6 +6072,7 @@ window.__karaoke = {
   getLyricsOffset: () => getLyricsOffset(state.song), setLyricsOffset, nudgeLyricsOffset, resetLyricsOffset,
   toggleLyricsHidden, isLyricsHidden: () => lyricsHidden,
   estimatePresetDuration, pitchShiftBuffer, decodeAudio, ensureAudio, dbPut, dbDelete,
+  pitchEngine: __pitchEngine,
   getAudioInfo: () => ({ hasCtx: !!ctx, ctxState: ctx ? ctx.state : 'none', ctxTime: ctx ? ctx.currentTime : 0, micReady, sampleRate: ctx ? ctx.sampleRate : 0, accVol: settings.accVol, micGain: settings.micGain, micGainNode: micGainNode ? micGainNode.gain.value : null, musicBusGain: musicBus ? musicBus.gain.value : null, synthBusGain: synthBus ? synthBus.gain.value : null, masterGain: master ? master.gain.value : null }),
   live: () => ({
     phase: state.phase, screen: state.screen, songId: state.song ? state.song.id : null,
