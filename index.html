@@ -2980,34 +2980,41 @@ function spawnBurst(midi, judge) {
   if (particles.length > 220) particles.splice(0, particles.length - 220);
 }
 
-/* 목표음 막대 바로 아래 가사 음절 라벨 — 모바일(390px)에서도 읽히게 줄바꿈·겹침 회피 */
+/* 목표음 막대 바로 아래 가사 음절 라벨 — 모바일(390px)에서도 읽히게 겹침 회피 */
 function drawSyllableLabels(c, jobs, W, H) {
   const small = W < 480;
-  const fs = small ? 10.5 : 11.5;
+  const fs = small ? 10 : 11.5;
   const rowH = fs + 2.2;
   c.save();
   c.font = '800 ' + fs + 'px system-ui, -apple-system, "Apple SD Gothic Neo", "Hiragino Sans", "Noto Sans JP", sans-serif';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   const placed = [];
+  const hitAt = (left, right, cy) => {
+    for (let k = 0; k < placed.length; k++) {
+      const p = placed[k];
+      if (Math.abs(p.cy - cy) < rowH - 0.6 && p.left < right + 1 && p.right > left - 1) return p;
+    }
+    return null;
+  };
   for (let i = 0; i < jobs.length; i++) {
     const jb = jobs[i];
     const tw = c.measureText(jb.syl).width;
-    const boxW = tw + 5;
-    const cx = clamp(jb.cx, boxW / 2 + 2, W - boxW / 2 - 2);
+    const boxW = tw + 3;
+    let cx = clamp(jb.cx, boxW / 2 + 2, W - boxW / 2 - 2);
     let cy = jb.y + jb.bh / 2 + 2 + rowH / 2; // 막대 바로 아래 첫 줄
     if (cy + rowH / 2 > H - 1) cy = jb.y - jb.bh / 2 - 2 - rowH / 2; // 아래 공간이 없으면 막대 위로
-    // 앞 라벨과 겹치면 한 줄 아래로 내리고, 바닥을 넘으면 위로 올린다
-    for (let tries = 0; tries < 4; tries++) {
-      const left = cx - boxW / 2, right = cx + boxW / 2;
-      let hit = false;
-      for (let k = 0; k < placed.length; k++) {
-        const p = placed[k];
-        if (Math.abs(p.cy - cy) < rowH - 0.6 && p.left < right + 1 && p.right > left - 1) { hit = true; break; }
-      }
-      if (!hit) break;
+    // 겹치면 ① 살짝 옆으로 밀어 같은 줄에 두고 ② 그래도 겹치면 다음 줄로 내린다
+    let hit = hitAt(cx - boxW / 2, cx + boxW / 2, cy);
+    if (hit) {
+      const need = hit.right + 1 - (cx - boxW / 2);
+      const nx = Math.min(W - boxW / 2 - 2, cx + Math.max(2, need));
+      if (nx - jb.cx <= 6 && !hitAt(nx - boxW / 2, nx + boxW / 2, cy)) { cx = nx; hit = null; }
+    }
+    for (let tries = 0; hit && tries < 3; tries++) {
       cy += rowH;
       if (cy + rowH / 2 > H - 1) cy = jb.y - jb.bh / 2 - 2 - rowH / 2 - rowH * (tries + 1);
+      hit = hitAt(cx - boxW / 2, cx + boxW / 2, cy);
     }
     placed.push({ left: cx - boxW / 2, right: cx + boxW / 2, cy: cy });
     c.lineWidth = 3.2;
