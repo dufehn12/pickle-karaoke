@@ -190,7 +190,8 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
 .judge-flash{position:absolute;left:50%;top:24%;transform:translate(-50%,0) scale(.7);font-size:clamp(24px,6vw,36px);font-weight:900;letter-spacing:.04em;opacity:0;pointer-events:none;transition:opacity .15s,transform .15s;text-shadow:0 2px 18px rgba(0,0,0,.8)}
 .judge-flash.show{opacity:1;transform:translate(-50%,0) scale(1)}
 .judge-flash.perfect{color:var(--lime)}
-.judge-flash.good{color:var(--amber)}
+.judge-flash.great{color:var(--amber)}
+.judge-flash.good{color:#ffb86b}
 .judge-flash.miss{color:var(--red)}
 .combo-pop{position:absolute;right:10px;top:32%;font-size:clamp(13px,3.2vw,17px);font-weight:900;color:var(--cyan);opacity:0;transform:translateY(6px);transition:opacity .18s,transform .18s;pointer-events:none;text-shadow:0 2px 14px rgba(0,0,0,.8)}
 .combo-pop.show{opacity:1;transform:translateY(0)}
@@ -352,6 +353,23 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .foot{margin-top:18px;text-align:center;font-size:10.5px;color:var(--dimmer);line-height:1.6}
 
+/* ---------- target sync · diagnostics · yt synth switch ---------- */
+.target-sync-tools{margin-top:4px}
+.target-sync-tools .lyric-tools-label{color:var(--amber);opacity:.9}
+.target-sync-tools .lyric-offset{color:var(--amber)}
+.yt-synth-btn{flex:none;min-height:30px;padding:2px 9px;font-size:10.5px;border-radius:9px;border-color:rgba(255,223,102,.45);color:var(--amber);background:rgba(255,223,102,.08);margin-left:auto}
+.diag-details{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.035);overflow:hidden;text-align:left}
+.diag-details summary{cursor:pointer;list-style:none;padding:9px 12px;font-size:12px;font-weight:900;color:var(--cyan);display:flex;align-items:center;justify-content:space-between}
+.diag-details summary::-webkit-details-marker{display:none}
+.diag-details summary::after{content:'▾';color:var(--dim);font-size:12px;transition:transform .15s}
+.diag-details:not([open]) summary::after{transform:rotate(-90deg)}
+.diag-box{padding:8px 12px 6px;font-size:11px;line-height:1.65;color:#dfe3ff;border-top:1px solid var(--line)}
+.diag-box b{color:var(--cyan)}
+.diag-box .diag-sugg{margin-top:6px;color:#ffe4b8}
+.diag-btns{display:flex;gap:6px;padding:4px 12px 8px;flex-wrap:wrap}
+.diag-btns .btn{flex:1 1 120px;min-height:40px;font-size:12px;padding:6px 10px}
+#diagApplyBtn{margin:0 12px 10px;width:calc(100% - 24px);min-height:42px;font-size:12.5px}
+
 /* ---------- responsive ---------- */
 @media (min-width:900px){
   .sing-grid{grid-template-columns:minmax(0,1.42fr) minmax(300px,.78fr);align-items:start;gap:14px}
@@ -458,6 +476,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
               <span id="keyValue" class="key-value">원키</span>
               <button type="button" class="round-btn" data-key="1" aria-label="키 올리기">+</button>
             </div>
+            <div class="set-hint">키 조절은 가이드·자체 반주·내 MR에 적용돼요. 유튜브 반주는 원곡 키 그대로 재생돼요.</div>
           </div>
 
           <div class="set-item">
@@ -548,6 +567,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
             <div class="yt-head">
               <span>📺 유튜브 반주</span>
               <span class="yt-tip" id="ytTip">영상이 재생되는 동안 실시간으로 음정을 분석하고 채점해요</span>
+              <button type="button" class="lyric-btn yt-synth-btn" id="ytSynthBtn" hidden>🔁 내장 반주</button>
             </div>
             <div class="yt-frame-box"><div id="ytHolder" class="yt-holder"></div></div>
           </div>
@@ -600,6 +620,14 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
             <button type="button" id="lyricOffPlus" class="lyric-btn" aria-label="가사 싱크 0.5초 늦추기" title="가사를 0.5초 늦게">+0.5s</button>
             <button type="button" id="lyricOffReset" class="lyric-btn" aria-label="가사 싱크 0초로 초기화" title="가사 싱크 0으로 초기화">0</button>
             <button type="button" id="lyricHideBtn" class="lyric-btn lyric-toggle" aria-pressed="false" aria-label="하단 가사 숨기기 또는 보이기">가사 숨기기</button>
+          </div>
+
+          <div class="lyric-tools target-sync-tools" id="targetSyncTools" role="group" aria-label="목표음 싱크 조절 (가이드 막대·채점 타이밍)" hidden>
+            <span class="lyric-tools-label">목표음 싱크</span>
+            <button type="button" id="tgtOffMinus" class="lyric-btn" aria-label="목표음 싱크 0.1초 앞당기기" title="가이드 막대·채점·가이드 음을 0.1초 빠르게">−0.1s</button>
+            <span id="targetOffsetLabel" class="lyric-offset" aria-live="polite">0.0s</span>
+            <button type="button" id="tgtOffPlus" class="lyric-btn" aria-label="목표음 싱크 0.1초 늦추기" title="가이드 막대·채점·가이드 음을 0.1초 늦게">+0.1s</button>
+            <button type="button" id="tgtOffReset" class="lyric-btn" aria-label="목표음 싱크 0초로 초기화" title="목표음 싱크 0으로 초기화">0</button>
           </div>
 
           <div id="pianoWrap" class="piano-wrap">
@@ -663,6 +691,15 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
     <p class="res-comment" id="resComment"></p>
     <div class="res-stats" id="resStats"></div>
     <p class="res-formula" id="resFormula"></p>
+    <details class="diag-details" id="resDiagDetails">
+      <summary>🩺 세션 진단 보기</summary>
+      <div class="diag-box" id="resDiagBox"></div>
+      <div class="diag-btns">
+        <button type="button" class="btn btn-ghost" id="diagCopyBtn">📋 진단 복사</button>
+        <button type="button" class="btn btn-ghost" id="diagDlBtn">⬇ 진단 저장</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="diagApplyBtn" hidden>제안 적용하기</button>
+    </details>
     <div class="res-next hidden" id="resNextWrap">
       <div class="res-next-info" id="resNextInfo"></div>
       <button type="button" class="btn btn-primary btn-lg" id="resNextBtn">▶ 다음 예약곡</button>
@@ -703,7 +740,7 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
 
       <div id="tab-youtube" class="add-tab-pane" hidden>
         <label class="field"><span>유튜브 반주 링크 <b>*</b></span><input id="addYtInput" type="url" inputmode="url" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off"></label>
-        <div class="set-hint">youtube.com/watch?v=… · youtu.be/… · youtube.com/shorts/… 모두 인식해요. 제목·가수를 넣으면 아래 가사 칸이 비어 있을 때 싱크 가사를 자동으로 찾아 붙여요.</div>
+        <div class="set-hint">youtube.com/watch?v=… · youtu.be/… · youtube.com/shorts/… 모두 인식해요. 곡 제목을 비워 두면 유튜브 영상 제목·채널을 자동으로 가져와요. 제목·가수를 넣으면 아래 가사 칸이 비어 있을 때 싱크 가사를 자동으로 찾아 붙여요.</div>
       </div>
 
       <div id="tab-synth" class="add-tab-pane" hidden>
@@ -788,11 +825,23 @@ input[type=range]{width:100%;accent-color:var(--pink);height:30px;margin:0}
       <li><b>🎚 옥타브 무시</b>를 켜면 가이드 채점에서 한 옥타브 높게/낮게 불러도 같은 음으로 인정하고, 그래프도 내 음역에 맞춰 접어서 보여줘요.</li>
     </ul>
 
+    <h3>🎼 가이드 멜로디 채점 기준 &amp; 목표음 싱크</h3>
+    <ul>
+      <li>가이드 모드는 순간마다 목표음과의 오차(센트)로 점수를 쌓아요: <b>순간 점수 = max(0, 1 − |오차| ÷ 200)</b> — 0센트=100%, 50센트=75%, 100센트=50%, 200센트 이상=0%예요. 안 부른 구간은 0점이고, 총점 = 쌓은 점수 ÷ 전체 목표 구간 × 100 + 콤보 보너스(최대 5점)예요.</li>
+      <li>음 하나하나의 판정은 <b>PERFECT(음 점수율 0.82↑) · GREAT(0.6↑) · GOOD · MISS</b>이고, 그 음을 부른 비율이 25% 미만이거나 음 점수율이 0.3 미만이면 MISS로 콤보가 끊켜요.</li>
+      <li>가이드 모드에서 그래프 아래 <b>음정</b> 값은 가장 가까운 반음이 아니라 <b>지금 목표음</b> 기준으로 얼마나 높은지/낮은지(센트)를 보여줘요. ±50¢ 초록 · ±100¢ 노랑 · 그 밖에는 빨강이에요.</li>
+      <li>목표음 막대에는 가사 음절이 붙어 흘러가고, 인트로·간주·아웃트로처럼 가사가 없는 구간은 ♪로 표시돼요.</li>
+      <li><b>목표음 싱크 −0.1s / +0.1s / 0</b>은 가이드 막대·가이드 음·채점 타이밍을 음악에 맞춰 옮겨요(가사 싱크와 별개, 곡마다 저장). 영상과 목표음이 살짝 어긋날 때 맞춰 보세요.</li>
+      <li>노래 화면의 <b>준비(대기) 상태</b>에서도 마이크를 켜 두면 그래프 아래 <b>내 음·음정·성량</b>이 실시간으로 움직여 마이크를 미리 테스트할 수 있어요.</li>
+      <li>결과 화면의 <b>🩺 세션 진단 보기</b>에는 음정 검출률·평균 오차·오차 분포·음량·(가이드 곡) 싱크 추정이 나와요. 문제가 보이면 <b>제안 적용</b>으로 마이크 감도나 목표음 싱크를 바로 바꾸고, <b>진단 복사/저장</b>으로 수치만 공유할 수 있어요(원음은 저장하지 않아요 · 최근 20회 이 기기에만 보관).</li>
+    </ul>
+
     <h3>🔍 금영 검색 · 자동 싱크 가사</h3>
     <ul>
       <li>곡 추가 → <b>금영 검색</b>에서 곡명·가수를 넣으면 금영 공식 노래방 채널의 유튜브 반주를 찾아요. [+ 추가] 또는 [예약]으로 담아요.</li>
       <li>추가한 곡은 <b>LRCLIB</b>에서 싱크 가사(LRC)를 자동으로 검색해 붙여요. 못 찾으면 곡 추가의 가사 칸에 직접 붙여넣을 수 있어요.</li>
-      <li>유튜브 반주가 임베드 재생되지 않으면 자동으로 <b>내장 반주(신스)</b>로 전환돼요.</li>
+      <li>유튜브 반주가 임베드 재생되지 않으면 자동으로 <b>내장 반주(신스)</b>로 전환돼요. 노래 화면의 <b>🔁 내장 반주</b> 버튼으로 직접 전환할 수도 있어요(부르던 위치부터 이어서).</li>
+      <li>곡 추가에서 <b>유튜브 링크</b>의 제목을 비워 두면 영상 제목을 자동으로 가져오고, <b>내 MR</b>의 제목을 비워 두면 파일 이름을 써요.</li>
     </ul>
 
     <h3>📋 예약곡 & 연속 재생</h3>
@@ -1291,6 +1340,7 @@ function buildYoutubeSong(rec) {
   song.lines = lyr.lines;
   song.hasLrc = lyr.hasLrc;
   song.lyricsOffset = clamp(Number(rec.lyricsOffset) || 0, LYRICS_OFFSET_MIN, LYRICS_OFFSET_MAX);
+  song.targetOffset = clamp(Number(rec.targetOffset) || 0, TARGET_OFFSET_MIN, TARGET_OFFSET_MAX);
   song.ky = rec.ky || '';
   try { attachGuideToSong(song); } catch (e) {}
   return song;
@@ -1316,6 +1366,7 @@ function buildSynthSong(rec) {
   song.lines = lyr.lines;
   song.endBeat = endBeat; song.duration = dur;
   song.lyricsOffset = clamp(Number(rec.lyricsOffset) || 0, LYRICS_OFFSET_MIN, LYRICS_OFFSET_MAX);
+  song.targetOffset = clamp(Number(rec.targetOffset) || 0, TARGET_OFFSET_MIN, TARGET_OFFSET_MAX);
   return song;
 }
 function buildFileSong(rec) {
@@ -1333,6 +1384,7 @@ function buildFileSong(rec) {
   song.lines = lyr.lines;
   song.hasLrc = lyr.hasLrc;
   song.lyricsOffset = clamp(Number(rec.lyricsOffset) || 0, LYRICS_OFFSET_MIN, LYRICS_OFFSET_MAX);
+  song.targetOffset = clamp(Number(rec.targetOffset) || 0, TARGET_OFFSET_MIN, TARGET_OFFSET_MAX);
   return song;
 }
 function buildJsonSong(rec) {
@@ -1351,6 +1403,7 @@ function buildJsonSong(rec) {
   song.hasLrc = false;
   song.lyricsText = song.lines.map(l => l.text).join('\n');
   song.lyricsOffset = clamp(Number(rec.lyricsOffset) || 0, LYRICS_OFFSET_MIN, LYRICS_OFFSET_MAX);
+  song.targetOffset = clamp(Number(rec.targetOffset) || 0, TARGET_OFFSET_MIN, TARGET_OFFSET_MAX);
   return song;
 }
 function estimatePresetDuration(lyricsText, bpm) {
@@ -2316,6 +2369,7 @@ const state = {
   startCtxTime: 0, startPerf: 0, sc: null, trail: [], lastResult: null,
   ytWaiting: false, ytWaitTimer: null, busy: false,
   micLevel: 0, capture: null, lastExportJson: null,
+  diag: null, lastDiagReport: null, lastDiagSuggestion: null, preferSynth: false, lastT: 0,
 };
 
 let builtinSong = null;
@@ -2461,8 +2515,9 @@ async function seedPresetSongs() {
     if (deleted.has(rec.id)) continue; // 🗑 삭제한 프리셋은 되살리지 않는다
     const prev = prevById.get(rec.id);
     if (prev) {
-      // 사용자가 맞춰 둔 가사 싱크 오프셋은 새 프리셋 정의로 덮어쓰지 않아요 (길이·가사 타임스탬프는 최신 보정값 사용)
+      // 사용자가 맞춰 둔 가사 싱크·목표음 싱크 오프셋은 새 프리셋 정의로 덮어쓰지 않아요 (길이·가사 타임스탬프는 최신 보정값 사용)
       if (typeof prev.lyricsOffset === 'number' && isFinite(prev.lyricsOffset)) rec.lyricsOffset = clamp(prev.lyricsOffset, LYRICS_OFFSET_MIN, LYRICS_OFFSET_MAX);
+      if (typeof prev.targetOffset === 'number' && isFinite(prev.targetOffset)) rec.targetOffset = clamp(prev.targetOffset, TARGET_OFFSET_MIN, TARGET_OFFSET_MAX);
     }
     try { await dbPut(rec); } catch (e) { /* ignore */ }
   }
@@ -2616,12 +2671,15 @@ function tickGuideScoring(t, dt, pitchMidi) {
 }
 function finalizeNote(note, sc) {
   const ratio = sc.curW > 0 ? sc.curAcc / sc.curW : 0;
+  const sungRatio = sc.curW > 0 ? (sc.curSung || 0) / sc.curW : 0;
   let j;
   if (sc.curW <= 0) j = 'MISS';
-  else if (ratio >= 0.8) j = 'PERFECT';
-  else if (ratio >= 0.3) j = 'GOOD';
-  else j = 'MISS';
+  else if (sungRatio < 0.25 || ratio < 0.3) j = 'MISS';
+  else if (ratio >= 0.82) j = 'PERFECT';
+  else if (ratio >= 0.6) j = 'GREAT';
+  else j = 'GOOD';
   if (j === 'PERFECT') { sc.nPerfect++; sc.combo++; if (sc.combo > sc.maxCombo) sc.maxCombo = sc.combo; }
+  else if (j === 'GREAT') { sc.nGreat = (sc.nGreat || 0) + 1; sc.combo++; if (sc.combo > sc.maxCombo) sc.maxCombo = sc.combo; }
   else if (j === 'GOOD') { sc.nGood++; sc.combo++; if (sc.combo > sc.maxCombo) sc.maxCombo = sc.combo; }
   else { sc.nMiss++; sc.combo = 0; }
   flashJudge(j, sc.combo);
@@ -2698,9 +2756,9 @@ function flashJudge(j, combo, quiet) {
   const el = $('#judgeFlash'), c = $('#comboPop');
   if (!el) return;
   if (!quiet) {
-    el.classList.remove('show', 'perfect', 'good', 'miss');
+    el.classList.remove('show', 'perfect', 'great', 'good', 'miss');
     void el.offsetWidth;
-    el.textContent = j === 'PERFECT' ? 'PERFECT!' : j === 'GOOD' ? 'GOOD!' : 'MISS';
+    el.textContent = j === 'PERFECT' ? 'PERFECT!' : j === 'GREAT' ? 'GREAT!' : j === 'GOOD' ? 'GOOD!' : 'MISS';
     el.classList.add('show', j.toLowerCase());
   }
   if (c) {
@@ -2937,29 +2995,30 @@ function drawScene(t, dt, outMidi) {
   c.restore();
 
   if (guide) {
-    // piano-roll target bars flowing right → left
+    // piano-roll target bars flowing right → left (목표음 싱크 오프셋 반영)
     const notes = notesOf(song), sc = state.sc;
     const activeIdx = sc ? sc.noteIdx : -1;
-    const tMin = t - 0.6, tMax = t + ahead + 0.4;
+    const tG = t - getTargetOffset(song);
+    const tMin = tG - 0.6, tMax = tG + ahead + 0.4;
     for (let i = 0; i < notes.length; i++) {
       const n = notes[i];
       if (n.end < tMin) continue;
       if (n.t > tMax) break;
       const tm = n.midi + shift;
       if (tm < lo - 0.5 || tm > hi + 0.5) continue;
-      const x1 = nowX + (n.t - t) * pxPerSec;
-      const x2 = nowX + (n.end - t) * pxPerSec;
+      const x1 = nowX + (n.t - tG) * pxPerSec;
+      const x2 = nowX + (n.end - tG) * pxPerSec;
       const w = Math.max(4, x2 - x1);
       const y = layout.yOf(tm);
       const bh = Math.max(7, Math.min(layout.laneH * 0.86, 20));
-      const isActive = i === activeIdx && t >= n.t - 0.02 && t < n.end;
-      const passed = t >= n.end;
+      const isActive = i === activeIdx && tG >= n.t - 0.02 && tG < n.end;
+      const passed = tG >= n.end;
       const hot = (isActive && sc) ? sc.curJudgement : null;
       const rad = Math.min(7, bh / 2);
       c.save();
       c.globalAlpha = passed ? 0.2 : 1;
-      if (isActive && (hot === 'PERFECT' || hot === 'GOOD')) {
-        c.shadowColor = hot === 'PERFECT' ? '#7dffa8' : '#ffd95e';
+      if (isActive && (hot === 'PERFECT' || hot === 'GREAT' || hot === 'GOOD')) {
+        c.shadowColor = hot === 'PERFECT' ? '#7dffa8' : hot === 'GREAT' ? '#ffd95e' : '#ffb86b';
         c.shadowBlur = 22;
       } else if (isActive) {
         c.shadowColor = '#5fe7ff'; c.shadowBlur = 16;
@@ -2968,7 +3027,8 @@ function drawScene(t, dt, outMidi) {
       }
       const g = c.createLinearGradient(x1, 0, x1 + Math.max(w, 10), 0);
       if (hot === 'PERFECT') { g.addColorStop(0, '#a6ffbd'); g.addColorStop(1, '#39f0ff'); }
-      else if (hot === 'GOOD') { g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ff9a5c'); }
+      else if (hot === 'GREAT') { g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ffb347'); }
+      else if (hot === 'GOOD') { g.addColorStop(0, '#ffc98a'); g.addColorStop(1, '#ff8a6b'); }
       else { g.addColorStop(0, '#35e6ff'); g.addColorStop(1, '#9a6bff'); }
       c.fillStyle = g;
       roundRect(c, x1, y - bh / 2, w, bh, rad);
@@ -2979,6 +3039,33 @@ function drawScene(t, dt, outMidi) {
         c.globalAlpha = 0.9;
         c.strokeStyle = 'rgba(255,255,255,0.78)'; c.lineWidth = 1.4;
         roundRect(c, x1, y - bh / 2, w, bh, rad); c.stroke();
+        c.restore();
+      }
+      // 가사 음절을 목표음 막대에 표시 (chlor-karaoke식 디테일): 막대가 넓으면 안에, 좁으면 위(또는 아래)에
+      if (n.syl && n.syl !== '♪' && x1 + w > nowX - 26 && x1 < W - 6) {
+        const syl = String(n.syl);
+        c.save();
+        if (bh >= 13) {
+          c.font = '800 10px system-ui, sans-serif';
+          const tw = c.measureText(syl).width;
+          if (tw <= w - 5) {
+            c.fillStyle = 'rgba(6,10,22,.92)'; c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(syl, x1 + w / 2, y + 0.5);
+            c.restore();
+            continue;
+          }
+        }
+        c.font = '800 9.5px system-ui, sans-serif';
+        c.textAlign = 'center';
+        const tw2 = c.measureText(syl).width;
+        const cx = clamp(x1 + Math.max(w / 2, tw2 / 2 + 2), tw2 / 2 + 3, W - tw2 / 2 - 3);
+        const above = y - bh / 2 - 2 > 10;
+        c.textBaseline = above ? 'bottom' : 'top';
+        const ty = above ? y - bh / 2 - 1.5 : y + bh / 2 + 1.5;
+        c.lineWidth = 3; c.lineJoin = 'round'; c.strokeStyle = 'rgba(5,6,16,.88)';
+        c.fillStyle = isActive ? '#eaffff' : (passed ? 'rgba(190,210,235,.45)' : 'rgba(222,244,255,.86)');
+        c.strokeText(syl, cx, ty);
+        c.fillText(syl, cx, ty);
         c.restore();
       }
     }
@@ -3146,6 +3233,50 @@ async function setLyricsOffset(next) {
 }
 function nudgeLyricsOffset(delta) { return setLyricsOffset(getLyricsOffset(state.song) + delta); }
 function resetLyricsOffset() { return setLyricsOffset(0); }
+
+/* ---------- 목표음(가이드 막대·가이드 음·채점 타이밍) 싱크 오프셋 — 곡별로 저장 (chlor-karaoke 힌트) ----------
+   targetOffset > 0: 목표음과 채점이 그 초만큼 늦게 흘러요. (가사 싱크와 별개)
+   가이드 시간 = 곡 시간 − targetOffset */
+const TARGET_OFFSET_STEP = 0.1, TARGET_OFFSET_MIN = -3, TARGET_OFFSET_MAX = 3;
+function getTargetOffset(song) {
+  const v = song ? Number(song.targetOffset) : 0;
+  return isFinite(v) ? clamp(v, TARGET_OFFSET_MIN, TARGET_OFFSET_MAX) : 0;
+}
+function targetOffsetText(off) {
+  const n = Math.round(off * 10) / 10;
+  return (n > 0 ? '+' : '') + n.toFixed(1) + 's';
+}
+function syncTargetToolsUI() {
+  const lab = $('#targetOffsetLabel');
+  if (lab) lab.textContent = targetOffsetText(getTargetOffset(state.song));
+  const bar = $('#targetSyncTools');
+  if (bar) bar.hidden = !isGuideSong();
+}
+async function setTargetOffset(next) {
+  const song = state.song;
+  if (!song) return 0;
+  const v = clamp(Math.round(next * 10) / 10, TARGET_OFFSET_MIN, TARGET_OFFSET_MAX);
+  song.targetOffset = v;
+  const rec = song.rec;
+  if (rec) {
+    rec.targetOffset = v;
+    try { await dbPut(rec); } catch (e) { /* ignore */ }
+  }
+  // 재생 중에 바꿔도 채점이 건너뛰거나 겹치지 않게 현재 위치 기준으로 음 인덱스를 다시 맞춘다
+  if (state.song === song && state.phase === 'playing' && state.sc && isGuideSong()) {
+    const notes = notesOf(song);
+    const tg = (state.lastT || 0) - v;
+    let ni = 0;
+    while (ni < notes.length && notes[ni].end <= tg) ni++;
+    state.sc.noteIdx = ni; state.sc.curAcc = 0; state.sc.curW = 0; state.sc.curSung = 0;
+    state.sc.curNote = notes[ni] || null; state.sc.activeNote = null;
+  }
+  syncTargetToolsUI();
+  if (state.phase === 'ready') updateReadyOverlay();
+  return v;
+}
+function nudgeTargetOffset(delta) { return setTargetOffset(getTargetOffset(state.song) + delta); }
+function resetTargetOffset() { return setTargetOffset(0); }
 function toggleLyricsHidden() {
   lyricsHidden = !lyricsHidden;
   try { localStorage.setItem(LYRICS_HIDDEN_KEY, lyricsHidden ? '1' : '0'); } catch (e) {}
@@ -3597,7 +3728,7 @@ function updateHud(t) {
   const cd = $('#countdown');
   const song = state.song;
   if (song && song.scoring === 'guide' && song.notes.length && state.phase === 'playing' && t >= -0.2) {
-    const firstT = song.notes[0].t;
+    const firstT = song.notes[0].t + getTargetOffset(song);
     if (t < firstT) {
       const remain = Math.ceil((firstT - Math.max(0, t)) / song.spb);
       cd.textContent = remain <= 4 ? String(remain) : '♪';
@@ -3628,13 +3759,14 @@ function updateReadyOverlay() {
   parts.push(currentSongKindText(song));
   parts.push(kt.full);
   parts.push(song.duration > 0 ? fmtTime(song.duration) : '길이 자동');
+  if (isGuideSong()) { const to = getTargetOffset(song); if (to) parts.push('목표음 싱크 ' + targetOffsetText(to)); }
   $('#readyMeta').textContent = parts.join(' · ');
   let hint;
-  if (settings.inputMode === 'mic') hint = micReady ? '🎙 마이크 연결됨 — 시작 후 목소리를 내면 음정이 그려져요.' : '시작을 누르면 마이크 권한을 요청해요. 거부되면 데모(자동) 모드로 진행돼요.';
+  if (settings.inputMode === 'mic') hint = micReady ? '🎙 마이크 연결됨 — 시작 전에도 그래프 아래 내 음·성량이 실시간으로 움직여요.' : '시작을 누르면 마이크 권한을 요청해요. 거부되면 데모(자동) 모드로 진행돼요.';
   else if (settings.inputMode === 'keyboard') hint = '🎹 자판(A~;)이나 화면 건반을 누르고 있는 동안 그 음정으로 노래해요.';
   else hint = '🤖 데모(자동) 모드 — 가상 목소리가 노래를 따라 불러요.';
   if (!isGuideSong()) hint += (song.guideCap ? ' 🎼 가이드를 켜면 목표음에 맞춰 채점해요.' : ' 가이드 없이 내 목소리 분석(음정 안정도·발성률·성량·비브라토)으로 채점해요.');
-  else hint += ' 가이드 막대(±1.5반음)에 목소리를 맞춰 보세요.';
+  else hint += ' 가이드 막대(±50센트 PERFECT · ±150센트 GOOD)에 목소리를 맞춰 보세요.';
   if (song.audioType === 'youtube') hint += ' 유튜브 영상이 준비됐어요 — ▶ 부르기 시작을 누르세요.';
   $('#readyHint').textContent = hint;
   $('#readyKicker').textContent = isGuideSong() ? '🎤 가이드 무대 준비 완료' : '🎤 보컬 채점 무대 준비 완료';
@@ -3695,6 +3827,8 @@ function resetToReady() {
   state.trail = [];
   state.capture = newCapture();
   state.lastExportJson = null;
+  state.diag = newDiag(); state.lastDiagReport = null; state.lastDiagSuggestion = null;
+  state.preferSynth = false; state.lastT = 0;
   state.synthFallback = false; state._gIdx = 0; state._freeCenter = null;
   particles.length = 0;
   resetPitchState();
@@ -3706,7 +3840,7 @@ function resetToReady() {
   $('#readyOverlay').classList.remove('hidden');
   $('#startBtn').hidden = false;
   $('#finishBtn').hidden = true;
-  $('#judgeFlash').classList.remove('show', 'perfect', 'good', 'miss');
+  $('#judgeFlash').classList.remove('show', 'perfect', 'great', 'good', 'miss');
   $('#comboPop').classList.remove('show');
   $('#hudScore').textContent = '0'; $('#hudCombo').textContent = '0';
   $('#hudNote').textContent = '–'; $('#hudHz').textContent = '';
@@ -3716,6 +3850,7 @@ function resetToReady() {
   preparePreviewLyrics();
   updateReadyOverlay();
   updatePianoVisibility();
+  try { syncTargetToolsUI(); updateYtSynthBtn(); } catch (e) {}
   if (settings.inputMode === 'keyboard') buildPiano();
 }
 function stopAudio() {
@@ -3786,6 +3921,7 @@ async function startSong() {
     state.trail = [];
     state.capture = newCapture();
     state.lastExportJson = null;
+    state.diag = newDiag(); state.lastDiagReport = null; state.lastDiagSuggestion = null;
     particles.length = 0;
     resetPitchState();
     resetLyricsUI();
@@ -3797,34 +3933,47 @@ async function startSong() {
     $('#readyOverlay').classList.add('hidden');
     $('#startBtn').hidden = true;
     $('#finishBtn').hidden = false;
-    $('#judgeFlash').classList.remove('show', 'perfect', 'good', 'miss');
+    $('#judgeFlash').classList.remove('show', 'perfect', 'great', 'good', 'miss');
     $('#comboPop').classList.remove('show');
     $('#countdown').classList.remove('show');
 
     if (song.audioType === 'youtube') {
-      state.duration = yt.duration || song.duration || 0;
-      state.startCtxTime = now;
-      yt.clock = { t: 0, perf: performance.now(), state: yt.state, advancing: false, drift: 0, snaps: 0, src: yt.api ? 'api' : 'msg' };
-      state.ytWaiting = true;
-      showYtWaiting('▶ 유튜브 반주 시작 중…');
-      ytPlayFromStart();
-      if (state.ytWaitTimer) clearTimeout(state.ytWaitTimer);
-      state.ytWaitTimer = setTimeout(() => {
-        if (state.phase === 'playing' && state.ytWaiting) showYtWaiting('영상이 자동으로 재생되지 않으면\n유튜브 화면의 ▶ 버튼을 눌러 주세요. 잠시 후 내장 반주로 자동 전환돼요.');
-      }, 5000);
-      setTimeout(() => {
-        if (state.song !== song || state.phase !== 'playing' || state.synthFallback) return;
-        const st = ytReadLive().st;
-        if (st === 1) return;
-        if (st === 3) {
-          // Still buffering — the clock/lyrics stay frozen; give YouTube more time before falling back.
-          setTimeout(() => {
-            if (state.song === song && state.phase === 'playing' && !state.synthFallback && ytReadLive().st !== 1) startSynthFallback(song);
-          }, 16000);
-          return;
-        }
-        startSynthFallback(song);
-      }, 8500);
+      if (state.preferSynth) {
+        // 사용자가 '🔁 내장 반주'를 골랐으면 유튜브 대신 내장 신스 반주로 시작 (chlor-karaoke 모드 전환 힌트)
+        state.synthFallback = true;
+        state.synthEvents = synthEventsFor(song);
+        state.duration = Math.max(20, Number(song.duration) || 200);
+        state.startCtxTime = now + 0.12;
+        evIdx = 0;
+        stopScheduler();
+        schedTimer = setInterval(scheduleTick, 25);
+        scheduleTick();
+        try { if (yt.api) yt.api.pauseVideo(); else if (yt.iframe) sendYT({ event: 'command', func: 'pauseVideo', args: [] }); } catch (e) {}
+      } else {
+        state.duration = yt.duration || song.duration || 0;
+        state.startCtxTime = now;
+        yt.clock = { t: 0, perf: performance.now(), state: yt.state, advancing: false, drift: 0, snaps: 0, src: yt.api ? 'api' : 'msg' };
+        state.ytWaiting = true;
+        showYtWaiting('▶ 유튜브 반주 시작 중…');
+        ytPlayFromStart();
+        if (state.ytWaitTimer) clearTimeout(state.ytWaitTimer);
+        state.ytWaitTimer = setTimeout(() => {
+          if (state.phase === 'playing' && state.ytWaiting) showYtWaiting('영상이 자동으로 재생되지 않으면\n유튜브 화면의 ▶ 버튼을 눌러 주세요. 잠시 후 내장 반주로 자동 전환돼요.');
+        }, 5000);
+        setTimeout(() => {
+          if (state.song !== song || state.phase !== 'playing' || state.synthFallback) return;
+          const st = ytReadLive().st;
+          if (st === 1) return;
+          if (st === 3) {
+            // Still buffering — the clock/lyrics stay frozen; give YouTube more time before falling back.
+            setTimeout(() => {
+              if (state.song === song && state.phase === 'playing' && !state.synthFallback && ytReadLive().st !== 1) startSynthFallback(song);
+            }, 16000);
+            return;
+          }
+          startSynthFallback(song);
+        }, 8500);
+      }
     } else if (song.audioType === 'buffer') {
       state.startCtxTime = now + 0.12;
       state.duration = bufferForPlayback.duration;
@@ -3844,6 +3993,7 @@ async function startSong() {
     updateHud(0);
     consumeQueue(song.id);
     renderQueue();
+    try { updateYtSynthBtn(); } catch (e) {}
   } catch (e) {
     console.error(e);
     toast('재생을 시작하지 못했어요: ' + (e && e.message ? e.message : '알 수 없는 오류'));
@@ -4017,9 +4167,20 @@ function loop(ts) {
   lastFramePerf = now;
   if (state.screen !== 'sing' || !state.song) return;
   if (state.phase === 'playing') { tickPlaying(dt); return; }
+  // 마이크 테스트: 준비 상태에서도 마이크가 켜져 있으면 실시간 내 음·성량을 미리 보여줘요 (chlor-karaoke 힌트)
+  if (state.phase === 'ready' && micReady && settings.inputMode === 'mic' && analyser && ctx) {
+    try {
+      const rf = readAnalyserFloat();
+      if (rf) {
+        const r = autoCorrelate(rf.buf, rf.sr);
+        trackerUpdate(r.midi, r.clarity, clamp(dt, 0.001, 0.05), r.rms);
+        updateReadouts();
+      }
+    } catch (e) {}
+  }
   // ready / ended: static preview of the stage
   let pt;
-  if (state.song.scoring === 'guide' && state.song.notes.length) pt = state.song.notes[0].t - 2.4;
+  if (state.song.scoring === 'guide' && state.song.notes.length) pt = state.song.notes[0].t + getTargetOffset(state.song) - 2.4;
   else pt = -0.5;
   drawScene(pt, 0, null);
 }
@@ -4089,6 +4250,7 @@ function syncSettingsUI() {
     $('#modeTag').textContent = tag;
     if (state.screen === 'sing' && state.phase === 'ready') updateReadyOverlay();
   }
+  try { syncTargetToolsUI(); updateYtSynthBtn(); } catch (e) {}
 }
 function toggleSetting(name) {
   const k = (name === 'guide' || name === 'guideOn') ? 'guide' : (name === 'monitor' || name === 'micMonitor') ? 'monitor' : (name === 'echo') ? 'echo' : null;
@@ -4301,6 +4463,9 @@ function switchAddTab(tab) {
   if ($('#addCommonFields')) $('#addCommonFields').hidden = isJson || isKy;
   if ($('#addLyricsField')) $('#addLyricsField').hidden = isJson || isKy;
   if ($('#addSave')) { $('#addSave').hidden = isKy; $('#addSave').textContent = isJson ? '🧩 JSON 곡 저장하기' : '💾 저장하고 목록에 추가'; }
+  const ti = $('#addTitleInput');
+  if (ti) ti.placeholder = tab === 'youtube' ? '비워두면 유튜브 영상 제목을 자동으로 가져와요'
+    : tab === 'file' ? '비워두면 오디오 파일 이름을 사용해요' : '예: 밤하늘의 별';
   updateAddLyricsHint();
 }
 function resetAddForm() {
@@ -4375,22 +4540,47 @@ function sampleSongAsJson() {
     chords: SAMPLE_SONG_DEF.chords, lines: SAMPLE_SONG_DEF.lines,
   };
 }
+/* YouTube oEmbed — 제목을 비워둔 유튜브 링크의 영상 제목·채널을 가져옴 (chlor-karaoke 힌트) */
+async function fetchYtOEmbed(ytId) {
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + ytId) + '&format=json');
+    if (!r.ok) return null;
+    const d = await r.json();
+    const title = String(d.title || '').trim().slice(0, 80);
+    let artist = String(d.author_name || '').trim().replace(/\s*-\s*Topic\s*$/i, '').slice(0, 60);
+    if (!title) return null;
+    return { title, artist };
+  } catch (e) { return null; }
+}
 async function handleAddSubmit(ev) {
   if (ev && ev.preventDefault) ev.preventDefault();
   if (addBusy) return;
   if (addTab === 'ky') return;
   try {
     if (addTab === 'json') { await submitJsonSong(); return; }
-    const title = $('#addTitleInput').value.trim();
-    const artist = $('#addArtistInput').value.trim();
+    let title = $('#addTitleInput').value.trim();
+    let artist = $('#addArtistInput').value.trim();
     const keyPc = clamp(parseInt($('#addKeySelect').value, 10) || 0, 0, 11);
     const lyricsText = $('#addLyricsInput').value.replace(/\r\n?/g, '\n');
-    if (!title) { toast('곡 제목을 입력해 주세요'); try { $('#addTitleInput').focus(); } catch (e) {} return; }
 
     if (addTab === 'youtube') {
       const url = $('#addYtInput').value.trim();
       const ytId = parseYouTubeId(url);
       if (!ytId) { toast('유튜브 링크를 확인해 주세요 (youtube.com/watch?v=… / youtu.be/… / shorts/…)', 3600); try { $('#addYtInput').focus(); } catch (e) {} return; }
+      if (!title) {
+        setAddBusy(true, '영상 제목 확인 중…');
+        const meta = await fetchYtOEmbed(ytId);
+        setAddBusy(false);
+        if (meta) {
+          title = meta.title;
+          $('#addTitleInput').value = title;
+          if (!artist && meta.artist) { artist = meta.artist; $('#addArtistInput').value = artist; }
+        } else {
+          toast('유튜브 영상 제목을 가져오지 못했어요. 곡 제목을 직접 입력해 주세요.', 3600);
+          try { $('#addTitleInput').focus(); } catch (e) {}
+          return;
+        }
+      }
       setAddBusy(true, '저장 중…');
       const rec = { id: newId('y'), source: 'youtube', ytId, url, title, artist, keyPc, lyricsText, duration: 0, createdAt: Date.now() };
       const saved = await dbPut(rec);
@@ -4404,6 +4594,7 @@ async function handleAddSubmit(ev) {
       return;
     }
     if (addTab === 'synth') {
+      if (!title) { toast('곡 제목을 입력해 주세요'); try { $('#addTitleInput').focus(); } catch (e) {} return; }
       const presetKey = $('#addPresetSelect').value;
       const preset = SYNTH_PRESETS[presetKey] || SYNTH_PRESETS.ballad;
       const duration = estimatePresetDuration(lyricsText, preset.bpm);
@@ -4421,6 +4612,10 @@ async function handleAddSubmit(ev) {
     if (addTab === 'file') {
       if (!addAudioFile) { toast('반주(MR) 오디오 파일을 선택해 주세요'); return; }
       if (!addAudioDecoded) { toast('아직 파일을 확인하는 중이에요. 잠시 후 다시 시도해 주세요'); return; }
+      if (!title) {
+        title = String(addAudioFile.name || '').replace(/\.[^.]+$/, '').trim().slice(0, 60) || '내 MR';
+        $('#addTitleInput').value = title;
+      }
       setAddBusy(true, '저장 중…');
       const rec = { id: newId('f'), source: 'file', title, artist, keyPc, lyricsText, duration: addAudioDecoded.duration, fileName: addAudioFile.name, mime: addAudioFile.type || '', audioBlob: addAudioFile, createdAt: Date.now() };
       const saved = await dbPut(rec);
@@ -5092,12 +5287,12 @@ async function autoMatchLyrics(song, opts) {
    ============================================================ */
 function newScoring() {
   return {
-    noteIdx: 0, curAcc: 0, curW: 0, curPerfect: 0, curGood: 0,
+    noteIdx: 0, curAcc: 0, curW: 0, curSung: 0, curPerfect: 0, curGood: 0,
     sumVal: 0, sumW: 0, combo: 0, maxCombo: 0,
-    nPerfect: 0, nGood: 0, nMiss: 0,
-    perfectFrames: 0, goodFrames: 0, missFrames: 0,
+    nPerfect: 0, nGreat: 0, nGood: 0, nMiss: 0,
+    perfectFrames: 0, greatFrames: 0, goodFrames: 0, missFrames: 0,
     goodStreak: 0, badStreak: 0,
-    curJudgement: null, liveJudge: 'IDLE', curNote: null,
+    curJudgement: null, liveJudge: 'IDLE', curNote: null, activeNote: null,
     voicedW: 0, totalW: 0, qualSum: 0, powerSum: 0,
     segOn: false, segDur: 0, segLastT: -99, segLastPitch: 0, segPitchSum: 0, segPitchSq: 0, segN: 0,
     holdWeighted: 0, holdTotal: 0, longestHold: 0,
@@ -5250,21 +5445,26 @@ function tickGuideScoring(t, dt, pitchMidi) {
   while (sc.noteIdx < notes.length && t >= notes[sc.noteIdx].end) {
     finalizeNote(notes[sc.noteIdx], sc);
     sc.noteIdx++;
-    sc.curAcc = 0; sc.curW = 0; sc.curPerfect = 0; sc.curGood = 0;
+    sc.curAcc = 0; sc.curW = 0; sc.curSung = 0; sc.curPerfect = 0; sc.curGood = 0;
   }
   const cur = sc.noteIdx < notes.length ? notes[sc.noteIdx] : null;
   sc.curNote = cur;
   sc.curJudgement = null;
-  if (!cur || t < cur.t) { sc.liveJudge = 'IDLE'; return; }
+  if (!cur || t < cur.t) { sc.activeNote = null; sc.liveJudge = 'IDLE'; return; }
+  sc.activeNote = cur;
   let val = 0, judge = 'MISS';
   if (pitchMidi != null) {
     sc.voicedW += dt;
+    sc.curSung = (sc.curSung || 0) + dt;
     let diff = pitchMidi - (cur.midi + shift);
     if (settings.octaveIgnore) diff = octaveFoldSemi(diff);
-    diff = Math.abs(diff);
-    if (diff <= 0.5) { val = 1; judge = 'PERFECT'; sc.perfectFrames += dt; }
-    else if (diff <= 1.5) { val = 0.72; judge = 'GOOD'; sc.goodFrames += dt; }
-    else sc.missFrames += dt;
+    const cents = Math.abs(diff) * 100;
+    // chlor-karaoke식 연속 부분 점수: 0센트=1 · 50센트=0.75 · 100센트=0.5 · 200센트 이상=0
+    val = Math.max(0, 1 - cents / 200);
+    if (cents <= 50) { judge = 'PERFECT'; sc.perfectFrames += dt; }
+    else if (cents <= 100) { judge = 'GREAT'; sc.greatFrames = (sc.greatFrames || 0) + dt; }
+    else if (cents <= 150) { judge = 'GOOD'; sc.goodFrames += dt; }
+    else { judge = 'MISS'; sc.missFrames += dt; }
   } else sc.missFrames += dt;
   sc.curAcc += val * dt; sc.curW += dt;
   sc.sumVal += val * dt; sc.sumW += dt;
@@ -5446,7 +5646,7 @@ function updateLyrics(t) {
     if (lyricState.lineIdx !== key) {
       lyricState.lineIdx = key; lyricState.spans = []; lyricState.activeLine = null;
       if (prevEl) prevEl.textContent = ni > 0 ? lines[Math.min(ni - 1, lines.length - 1)].text : '';
-      const label = (ni === 0) ? '♪ 인트로 ♪' : '♪ 간주 ♪';
+      const label = (ni === 0) ? '♪ 인트로 ♪' : (ni >= lines.length ? '♪ 아웃트로 ♪' : '♪ 간주 ♪');
       curEl.innerHTML = '<span class="inst-note">' + label + '</span>';
       curEl.classList.remove('line-pop'); void curEl.offsetWidth; curEl.classList.add('line-pop');
       if (nxtEl) nxtEl.textContent = ni < lines.length ? lines[ni].text : '';
@@ -5463,13 +5663,31 @@ function updateReadouts() {
   const ro = PITCH.outMidi;
   roNote.textContent = ro != null ? midiToName(ro) : '—';
   const ce = $('#roCents');
-  if (ro != null) {
-    const dev = Math.round((ro - Math.round(ro)) * 100);
-    ce.textContent = (dev > 0 ? '+' : '') + dev + '¢';
-    ce.className = Math.abs(dev) <= 20 ? 'ok' : Math.abs(dev) <= 40 ? 'mid' : 'off';
-  } else { ce.textContent = '—'; ce.className = ''; }
-  const vol = $('#roVol'); if (vol) vol.style.width = Math.round(clamp(PITCH.rms / 0.12, 0, 1) * 100) + '%';
   const sc = state.sc;
+  const guideActive = isGuideSong() && sc && sc.activeNote && state.phase === 'playing' ? sc.activeNote : null;
+  if (ro != null && ce) {
+    if (guideActive) {
+      // 가이드 모드: 가장 가까운 반음이 아니라 '지금 목표음' 기준 오차를 보여줘요 (chlor-karaoke 힌트)
+      let diff = ro - (guideActive.midi + settings.keyShift);
+      if (settings.octaveIgnore) diff = octaveFoldSemi(diff);
+      const dev = Math.round(diff * 100);
+      ce.textContent = (dev > 0 ? '+' : '') + dev + '¢';
+      ce.className = Math.abs(dev) <= 50 ? 'ok' : Math.abs(dev) <= 100 ? 'mid' : 'off';
+      ce.title = '목표음 ' + midiToName(guideActive.midi + settings.keyShift) + ' 기준 · ' + (dev > 0 ? '조금 높아요' : dev < 0 ? '조금 낮아요' : '정확해요');
+    } else {
+      const dev = Math.round((ro - Math.round(ro)) * 100);
+      ce.textContent = (dev > 0 ? '+' : '') + dev + '¢';
+      ce.className = Math.abs(dev) <= 20 ? 'ok' : Math.abs(dev) <= 40 ? 'mid' : 'off';
+      ce.title = '가장 가까운 반음 기준';
+    }
+  } else if (ce) { ce.textContent = '—'; ce.className = ''; ce.title = ''; }
+  // 성량 계기를 로그 스케일로: 작은 목소리도 눈에 보이게 (chlor-karaoke 힌트)
+  const vol = $('#roVol');
+  if (vol) {
+    const rms = PITCH.rms > 0 ? PITCH.rms : 0;
+    const volPct = rms > 0 ? clamp((20 * Math.log10(rms) + 62) / 54, 0, 1) : 0;
+    vol.style.width = Math.round(volPct * 100) + '%';
+  }
   if (sc) {
     const v = $('#roVoiced'); if (v) v.textContent = sc.totalW > 0.3 ? Math.round(clamp(sc.voicedW / sc.totalW, 0, 1) * 100) + '%' : '0%';
     const vib = $('#roVib'); if (vib) vib.textContent = sc.vibSegs > 0 ? ('🎵 ' + sc.vibSegs) : (sc.longestHold > 0.9 ? '…' : '—');
@@ -5488,13 +5706,14 @@ function scheduleGuideTones(t) {
   if (!song || song.audioType === 'synth') return;
   const notes = notesOf(song);
   if (!notes.length) return;
+  const tg = t - getTargetOffset(song);
   if (state._gIdx == null) state._gIdx = 0;
-  if (state._gIdx > 0 && notes[state._gIdx - 1] && t < notes[state._gIdx - 1].t - 0.5) state._gIdx = 0;
-  while (state._gIdx < notes.length && notes[state._gIdx].t <= t + 0.12) {
+  if (state._gIdx > 0 && notes[state._gIdx - 1] && tg < notes[state._gIdx - 1].t - 0.5) state._gIdx = 0;
+  while (state._gIdx < notes.length && notes[state._gIdx].t <= tg + 0.12) {
     const n = notes[state._gIdx++];
-    if (n.end < t - 0.05) continue;
+    if (n.end < tg - 0.05) continue;
     if (!settings.guideOn || settings.guideVol <= 0.001) continue;
-    const when = ctx.currentTime + Math.max(0.012, n.t - t);
+    const when = ctx.currentTime + Math.max(0.012, n.t - tg);
     playGuide(when, n.midi + settings.keyShift, Math.min(n.dur, Math.max(0.08, n.end - n.t)), 0.85);
   }
 }
@@ -5508,15 +5727,16 @@ function demoSing(t) {
   if (isGuideSong() && notesOf(song).length) {
     const notes = notesOf(song), shift = settings.keyShift;
     const sc = state.sc;
+    const tg = t - getTargetOffset(song);
     let idx = sc ? sc.noteIdx : 0;
-    while (idx < notes.length && t >= notes[idx].end) idx++;
+    while (idx < notes.length && tg >= notes[idx].end) idx++;
     if (idx >= notes.length) return { raw: null, clarity: 0, rms: 0 };
     const n = notes[idx];
-    if (t < n.t) return { raw: null, clarity: 0, rms: 0 };
+    if (tg < n.t) return { raw: null, clarity: 0, rms: 0 };
     const r = hashCode(idx + 1);
     if (r < 0.055) return { raw: null, clarity: 0, rms: 0 };
     const detune = r < 0.14 ? 0.95 : (hashCode(idx + 77) - 0.5) * 0.44;
-    const vib = Math.sin(t * Math.PI * 2 * 5.4) * 0.05;
+    const vib = Math.sin(tg * Math.PI * 2 * 5.4) * 0.05;
     return { raw: n.midi + shift + detune + vib, clarity: 0.95, rms: 0.075 };
   }
   const beatIdx = Math.floor(t / 0.5);
@@ -5560,12 +5780,16 @@ function tickPlaying(dt) {
   const dtScore = clamp(dt, 0.001, 0.05);
   const inp = getInputPitch(t);
   const outMidi = trackerUpdate(inp.raw, inp.clarity, dt, inp.rms);
+  const rmsVal = inp.rms != null ? inp.rms : PITCH.rms;
+  const toff = isGuideSong() ? getTargetOffset(song) : 0;
+  const tGuide = t - toff;
   if (active) {
-    if (isGuideSong()) tickGuideScoring(t, dtScore, outMidi);
-    else tickFreeScoring(t, dtScore, outMidi, inp.rms != null ? inp.rms : PITCH.rms);
+    if (isGuideSong()) tickGuideScoring(tGuide, dtScore, outMidi);
+    else tickFreeScoring(t, dtScore, outMidi, rmsVal);
     state.trail.push({ t, midi: outMidi, judge: sc.liveJudge });
     while (state.trail.length && t - state.trail[0].t > TRAIL_MAX_AGE + 0.2) state.trail.shift();
-    captureSingFrame(t, dtScore, outMidi, inp.rms != null ? inp.rms : PITCH.rms);
+    captureSingFrame(t, dtScore, outMidi, rmsVal);
+    diagSample(t, dtScore, outMidi, rmsVal, tGuide);
   } else {
     sc.liveJudge = 'IDLE';
   }
@@ -5601,7 +5825,7 @@ function finishSong(natural) {
     res = {
       free: false, isMR: false, songTitle: song.title, source: song.source, natural,
       score: g.score, grade: gradeOf(g.score), accuracy: Math.round(g.accuracy),
-      maxCombo: sc.maxCombo, nPerfect: sc.nPerfect, nGood: sc.nGood, nMiss: sc.nMiss,
+      maxCombo: sc.maxCombo, nPerfect: sc.nPerfect, nGreat: sc.nGreat || 0, nGood: sc.nGood, nMiss: sc.nMiss,
       bonus: +g.bonus.toFixed(1), hasLyrics: !!(song.lines && song.lines.length),
     };
   }
@@ -5621,6 +5845,7 @@ async function selectSong(song) {
   }
   stopAudio();
   state.synthFallback = false;
+  state.preferSynth = false;
   state.song = song;
   state.duration = song.duration || 0;
   state.phase = 'ready';
@@ -5669,6 +5894,8 @@ function showResult(res) {
   $('#resComment').textContent = commentFor(res);
   const statsEl = $('#resStats');
   const cell = (k, v) => '<div class="stat-cell"><small>' + k + '</small><b>' + v + '</b></div>';
+  const report = buildDiagReport(res);
+  state.lastDiagReport = report;
   if (res.free) {
     statsEl.className = 'res-stats eight';
     statsEl.innerHTML =
@@ -5682,15 +5909,20 @@ function showResult(res) {
       cell('최대 콤보', res.maxCombo + '회');
     $('#resFormula').textContent = '보컬 분석 = 음정 안정도 30% · 음정 유지력 16% · 비브라토 11% · 성량 13% · 리듬감 10% · 발성률 20% (62 + 38×품질 + 콤보 보너스 최대 3점) · 등급 S 95↑ A 88↑ B 78↑ C 62↑';
   } else {
-    statsEl.className = 'res-stats four';
+    statsEl.className = 'res-stats six';
     statsEl.innerHTML =
       cell('음정 정확도', res.accuracy + '%') +
       cell('최대 콤보', res.maxCombo + '회') +
       cell('PERFECT', res.nPerfect + '개') +
+      cell('GREAT', (res.nGreat || 0) + '개') +
+      cell('GOOD', (res.nGood || 0) + '개') +
       cell('MISS', res.nMiss + '개');
-    $('#resFormula').textContent = '가이드 음정 정확도 + 콤보 보너스(최대 5점) 기준 · 등급 S 95↑ A 88↑ B 78↑ C 62↑';
+    $('#resFormula').textContent = '가이드 순간 점수 max(0, 1−|오차|÷200) 누적 + 콤보 보너스(최대 5점) · 판정 PERFECT 0.82↑ / GREAT 0.6↑ / GOOD / MISS · 등급 S 95↑ A 88↑ B 78↑ C 62↑';
   }
   $('#resBonusNote').textContent = res.bonus > 0 ? ('콤보 보너스 +' + res.bonus + '점 포함') : '콤보 보너스 없음';
+  if (state.diag && !state.diag.saved) { state.diag.saved = true; saveDiagReport(report); }
+  renderDiag(report);
+  const dd = $('#resDiagDetails'); if (dd) dd.open = false;
   // queue: next song info + auto next countdown
   clearAutoNext();
   const nextWrap = $('#resNextWrap');
@@ -5874,7 +6106,235 @@ async function copySingData() {
 }
 
 /* ============================================================
-   YOUTUBE → 자체 반주(신스) 자동 폴백
+   SESSION DIAGNOSTICS — 원음 없이 수치만 (chlor-karaoke 힌트)
+   검출률 · 평균 오차/분포 · 음량 · (가이드)싱크 추정 · 제안 적용
+   ============================================================ */
+const DIAG_KEY = 'neon-karaoke-diag-v1';
+function newDiag() {
+  return {
+    startedAt: new Date().toISOString(),
+    frames: 0, voicedFrames: 0, targetFrames: 0, voicedTargetFrames: 0,
+    rmsSum: 0, rmsCount: 0, rmsPeak: 0,
+    centsSignedSum: 0, centsAbsSum: 0, centsCount: 0,
+    freeAbsSum: 0, freeCents: 0,
+    buckets: { le50: 0, le100: 0, le200: 0, gt200: 0 },
+    samples: [], sampleTimer: 0, saved: false,
+  };
+}
+function diagSample(t, dt, midi, rms, tGuide) {
+  const d = state.diag; if (!d) return;
+  d.frames++;
+  const voiced = midi != null;
+  if (voiced) d.voicedFrames++;
+  const r = (rms != null && isFinite(rms)) ? Math.max(0, rms) : 0;
+  d.rmsSum += r; d.rmsCount++;
+  if (r > d.rmsPeak) d.rmsPeak = r;
+  const sc = state.sc;
+  if (isGuideSong() && tGuide != null) {
+    const tn = sc && sc.activeNote;
+    if (tn) {
+      d.targetFrames++;
+      if (voiced) {
+        d.voicedTargetFrames++;
+        let diff = midi - (tn.midi + settings.keyShift);
+        if (settings.octaveIgnore) diff = octaveFoldSemi(diff);
+        const c = diff * 100, a = Math.abs(c);
+        d.centsSignedSum += c; d.centsAbsSum += a; d.centsCount++;
+        if (a <= 50) d.buckets.le50++;
+        else if (a <= 100) d.buckets.le100++;
+        else if (a <= 200) d.buckets.le200++;
+        else d.buckets.gt200++;
+      }
+    }
+  } else if (voiced) {
+    const devCents = (midi - Math.round(midi)) * 100;
+    d.freeAbsSum += Math.abs(devCents); d.freeCents++;
+  }
+  d.sampleTimer += dt;
+  if (d.sampleTimer >= 0.1 && d.samples.length < 6000) {
+    d.sampleTimer = 0;
+    d.samples.push({ t: Math.round(t * 10) / 10, m: voiced ? Math.round(midi * 100) / 100 : null });
+  }
+}
+/* 부른 음정 궤적을 가이드 목표음에 시간축으로 밀어보며 가장 잘 맞는 목표음 싱크 오프셋을 추정 */
+function estimateTargetSync() {
+  const d = state.diag, song = state.song;
+  if (!d || !isGuideSong() || !song) return null;
+  const notes = notesOf(song);
+  if (!notes.length) return null;
+  const shift = settings.keyShift;
+  const voiced = d.samples.filter(x => x.m !== null);
+  if (voiced.length < 80) return null;
+  function noteAt(songT) {
+    let lo = 0, hi = notes.length - 1, ans = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (notes[mid].t <= songT) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    if (ans < 0) return null;
+    const n = notes[ans];
+    return songT < n.end ? n : null;
+  }
+  function meanAbs(c) {
+    let sum = 0, cnt = 0;
+    for (let i = 0; i < voiced.length; i++) {
+      const x = voiced[i];
+      const n = noteAt(x.t - c);
+      if (!n) continue;
+      let diff = x.m - (n.midi + shift);
+      if (settings.octaveIgnore) diff = octaveFoldSemi(diff);
+      sum += Math.abs(diff) * 100; cnt++;
+    }
+    return cnt >= 50 ? { mean: sum / cnt, cnt } : null;
+  }
+  const base = meanAbs(0); if (!base) return null;
+  let best = { c: 0, mean: base.mean };
+  for (let k = -10; k <= 10; k++) {
+    if (k === 0) continue;
+    const c = Math.round(k * 10) / 100;
+    const r = meanAbs(c);
+    if (r && r.mean < best.mean) best = { c, mean: r.mean };
+  }
+  return {
+    bestOffsetSec: best.c,
+    meanAbsCentsAt0: Math.round(base.mean),
+    meanAbsCentsAtBest: Math.round(best.mean),
+    improvementCents: Math.round(base.mean - best.mean),
+    samples: voiced.length,
+  };
+}
+function buildDiagReport(res) {
+  const d = state.diag || newDiag();
+  const song = state.song || {};
+  const guide = isGuideSong();
+  const detRate = (guide && d.targetFrames > 0) ? Math.round(d.voicedTargetFrames / d.targetFrames * 100)
+    : (d.frames > 0 ? Math.round(d.voicedFrames / d.frames * 100) : 0);
+  const rmsAvg = d.rmsCount > 0 ? d.rmsSum / d.rmsCount : 0;
+  const syncEst = guide ? estimateTargetSync() : null;
+  const sugg = [], apply = {};
+  if (settings.inputMode === 'mic') {
+    const mg = settings.micGain != null ? settings.micGain : 2.5;
+    if (d.rmsPeak > 0.7 || rmsAvg > 0.22) {
+      sugg.push('음량이 너무 커서 찌그러질 수 있어요. 마이크 감도를 낮춰 보세요.');
+      if (mg > 0.5) apply.micGain = clamp(Math.round((mg - 0.5) * 100) / 100, 0.5, 3);
+    } else if (detRate < 55 && (rmsAvg < 0.02 || mg >= 3)) {
+      if (mg < 3) { sugg.push('음정 검출률이 낮고 입력이 작아요. 마이크 감도를 올려 보세요.'); apply.micGain = clamp(Math.round((mg + 0.5) * 100) / 100, 0.5, 3); }
+      else sugg.push('음정 검출률이 낮아요. 마이크를 입에 가깝게, 반주 소리가 마이크에 섞이지 않게 이어폰을 써 보세요.');
+    } else if (detRate < 55) {
+      sugg.push('음정 검출률이 낮아요. 마이크를 입에 가깝게, 반주 소리가 마이크에 섞이지 않게 이어폰을 써 보세요.');
+    }
+  }
+  if (syncEst && Math.abs(syncEst.bestOffsetSec) >= 0.2 && syncEst.improvementCents >= 25) {
+    const cur = getTargetOffset(state.song);
+    const newOff = clamp(Math.round(syncEst.bestOffsetSec * 10) / 10, TARGET_OFFSET_MIN, TARGET_OFFSET_MAX);
+    if (Math.abs(newOff - cur) >= 0.1) {
+      sugg.push('가이드가 반주보다 약 ' + Math.abs(syncEst.bestOffsetSec).toFixed(1) + '초 ' + (newOff > 0 ? '빠르게' : '느리게') + ' 흘러간 것으로 추정돼요. 목표음 싱크를 ' + targetOffsetText(newOff) + '(으)로 맞춰 보세요. (목표음이 간이 패턴이면 추정치예요)');
+      apply.targetOffset = newOff;
+    }
+  }
+  if (guide && d.centsCount > 50) {
+    const bias = d.centsSignedSum / d.centsCount;
+    if (bias > 45) sugg.push('전반적으로 음정이 높게 잡혀요(평균 +' + Math.round(bias) + '센트). 키를 −1 해보거나 목표음 채보 차이일 수 있어요.');
+    else if (bias < -45) sugg.push('전반적으로 음정이 낮게 잡혀요(평균 ' + Math.round(bias) + '센트). 키를 +1 해보거나 목표음 채보 차이일 수 있어요.');
+  }
+  if (!sugg.length) sugg.push('뚜렷한 문제는 안 보여요. 지금 설정이 괜찮아요.');
+  state.lastDiagSuggestion = apply;
+  return {
+    version: 1, app: 'neon-karaoke-2.0',
+    startedAt: d.startedAt, finishedAt: new Date().toISOString(),
+    song: { id: song.id || null, title: song.title || '', artist: song.artist || '' },
+    inputMode: settings.inputMode, scoring: guide ? 'guide' : 'free',
+    settings: { micGain: settings.micGain, targetOffset: getTargetOffset(song), keyShift: settings.keyShift, octaveIgnore: settings.octaveIgnore },
+    score: { total: res.score, grade: res.grade, accuracy: res.accuracy, maxCombo: res.maxCombo, bonus: res.bonus },
+    pitch: {
+      detectionRatePct: detRate,
+      voicedFrames: d.voicedFrames, targetFrames: d.targetFrames, voicedTargetFrames: d.voicedTargetFrames,
+      meanAbsCents: guide ? (d.centsCount ? Math.round(d.centsAbsSum / d.centsCount) : null) : (d.freeCents ? Math.round(d.freeAbsSum / d.freeCents) : null),
+      meanSignedCents: guide ? (d.centsCount ? Math.round(d.centsSignedSum / d.centsCount) : null) : null,
+      centsBuckets: guide ? d.buckets : null,
+    },
+    volume: { rmsAvg: Math.round(rmsAvg * 10000) / 10000, rmsPeak: Math.round(d.rmsPeak * 10000) / 10000 },
+    syncEstimate: syncEst,
+    suggestions: sugg,
+    note: '마이크 원음은 녹음·전송하지 않았고 수치만 이 기기에 저장했어요.',
+  };
+}
+function saveDiagReport(report) {
+  try {
+    const list = JSON.parse(localStorage.getItem(DIAG_KEY) || '[]');
+    if (!Array.isArray(list)) return;
+    list.push(report);
+    while (list.length > 20) list.shift();
+    localStorage.setItem(DIAG_KEY, JSON.stringify(list));
+  } catch (e) {}
+}
+function renderDiag(report) {
+  const box = $('#resDiagBox'); if (!box || !report) return;
+  const g = report.scoring === 'guide';
+  const b = report.pitch.centsBuckets;
+  let html = '<b>세션 진단</b> · 이 기기에만 저장<br>' +
+    '음정 검출률 ' + report.pitch.detectionRatePct + '% · 평균 오차 ' + (report.pitch.meanAbsCents === null ? '—' : report.pitch.meanAbsCents + '센트') +
+    (g && report.pitch.meanSignedCents !== null ? ' (편향 ' + (report.pitch.meanSignedCents > 0 ? '+' : '') + report.pitch.meanSignedCents + ')' : '') + '<br>' +
+    '음량 평균 ' + report.volume.rmsAvg + ' · 피크 ' + report.volume.rmsPeak + '<br>';
+  if (b) html += '오차 분포 ≤50¢ ' + b.le50 + ' · ≤100¢ ' + b.le100 + ' · ≤200¢ ' + b.le200 + ' · 초과 ' + b.gt200;
+  if (report.syncEstimate) html += (b ? '<br>' : '') + '싱크 추정 오프셋 ' + (report.syncEstimate.bestOffsetSec > 0 ? '+' : '') + report.syncEstimate.bestOffsetSec.toFixed(1) + '초 (오차 개선 ' + report.syncEstimate.improvementCents + '센트)';
+  html += '<div class="diag-sugg">💡 ' + report.suggestions.map(s => escapeHtml(s)).join('<br>💡 ') + '</div>';
+  box.innerHTML = html;
+  const applyBtn = $('#diagApplyBtn');
+  const sug = state.lastDiagSuggestion || {};
+  const parts = [];
+  if (sug.micGain !== undefined) parts.push('감도 ' + Math.round(sug.micGain * 100) + '%');
+  if (sug.targetOffset !== undefined) parts.push('목표음 싱크 ' + targetOffsetText(sug.targetOffset));
+  if (applyBtn) {
+    applyBtn.hidden = !parts.length;
+    applyBtn.textContent = parts.length ? ('제안 적용하기 (' + parts.join(' · ') + ')') : '';
+  }
+}
+function applyDiagSuggestion() {
+  const sug = state.lastDiagSuggestion; if (!sug) return;
+  const applied = [];
+  if (sug.micGain !== undefined) {
+    settings.micGain = clamp(sug.micGain, 0.5, 3);
+    applyAudioSettings(); saveSettings(); syncSettingsUI();
+    applied.push('마이크 감도 ' + Math.round(settings.micGain * 100) + '%');
+  }
+  if (sug.targetOffset !== undefined && state.song) {
+    setTargetOffset(sug.targetOffset);
+    applied.push('목표음 싱크 ' + targetOffsetText(sug.targetOffset));
+  }
+  const b = $('#diagApplyBtn'); if (b) b.hidden = true;
+  if (applied.length) toast('제안을 적용했어요 — ' + applied.join(' · ') + '. 다시 불러서 비교해 보세요.', 3400);
+}
+async function copyDiagReport() {
+  const r = state.lastDiagReport; if (!r) return;
+  const ok = await copyTextToClipboard(JSON.stringify(r, null, 2));
+  toast(ok ? '🩺 진단 수치를 복사했어요 — 피클에게 붙여넣어 주세요!' : '클립보드 복사가 막혔어요. 잠시 후 다시 시도해 주세요.', 2800);
+}
+function downloadDiagReport() {
+  const r = state.lastDiagReport; if (!r) return;
+  try {
+    const blob = new Blob([JSON.stringify(r, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'neon-karaoke-diag-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-') + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast('⬇ 진단 파일을 저장했어요');
+  } catch (e) { toast('진단 파일을 저장하지 못했어요'); }
+}
+/* 유튜브 반주 ↔ 내장 반주 전환 버튼 표시 */
+function updateYtSynthBtn() {
+  const b = $('#ytSynthBtn'); if (!b) return;
+  const show = state.screen === 'sing' && state.song && state.song.audioType === 'youtube' && !state.synthFallback && state.phase !== 'ended';
+  b.hidden = !show;
+  if (show) {
+    b.textContent = state.preferSynth ? '📺 유튜브 반주' : '🔁 내장 반주';
+    b.title = state.preferSynth ? '유튜브 반주로 시작하기' : '유튜브 대신 내장 신스 반주로 부르기 (부르던 위치부터 이어서)';
+  }
+}
+
+/* ============================================================
+   YOUTUBE → 자체 반주(신스) 자동/수동 전환
    ============================================================ */
 function synthEventsFor(song) {
   const meta = PRESET_META[song.id] || {};
@@ -5886,21 +6346,25 @@ function synthEventsFor(song) {
   const tmp = defSong({ title: song.title, audioType: 'synth', scoring: 'free', bpm, keyPc: song.keyPc || 0, endBeat, chords, arrange: preset.arrange, lines: [] });
   return tmp.events || [];
 }
-function startSynthFallback(song) {
+function startSynthFallback(song, fromSongTime) {
   if (state.song !== song || state.phase !== 'playing') return;
   ensureAudio();
   if (!ctx) return;
+  const dur = Math.max(20, Number(song.duration) || Number(state.duration) || 200);
+  const fromT = fromSongTime != null ? clamp(Number(fromSongTime) || 0, 0, Math.max(0, dur - 1.5)) : 0;
   state.synthFallback = true;
   state.synthEvents = synthEventsFor(song);
-  state.duration = Math.max(20, Number(song.duration) || 200);
-  state.startCtxTime = ctx.currentTime + 0.08;
+  state.duration = dur;
+  state.startCtxTime = ctx.currentTime + 0.06 - fromT;
   evIdx = 0;
+  { const evs = state.synthEvents; while (evIdx < evs.length && evs[evIdx].t < fromT - 0.02) evIdx++; }
   try { if (yt.api) yt.api.pauseVideo(); else if (yt.iframe) sendYT({ event: 'command', func: 'pauseVideo', args: [] }); } catch (e) {}
   hideYtWaiting();
   stopScheduler();
   schedTimer = setInterval(scheduleTick, 25);
   scheduleTick();
-  toast('🔁 유튜브 영상이 재생되지 않아 내장 반주(신스)로 전환했어요 — 그대로 불러주세요!', 4200);
+  updateYtSynthBtn();
+  toast(fromT > 0.5 ? ('🔁 부르던 위치부터 내장 반주(신스)로 이어서 불러요!') : '🔁 유튜브 영상이 재생되지 않아 내장 반주(신스)로 전환했어요 — 그대로 불러주세요!', 4200);
 }
 
 /* ============================================================
@@ -5961,8 +6425,33 @@ function v2Init() {
   // result modal: next queued
   const rn = $('#resNextBtn');
   if (rn) rn.addEventListener('click', () => { startNextQueued(); });
+  // 목표음 싱크 ±0.1s
+  const tm = $('#tgtOffMinus'), tp = $('#tgtOffPlus'), tr = $('#tgtOffReset');
+  if (tm) tm.addEventListener('click', () => nudgeTargetOffset(-TARGET_OFFSET_STEP));
+  if (tp) tp.addEventListener('click', () => nudgeTargetOffset(TARGET_OFFSET_STEP));
+  if (tr) tr.addEventListener('click', () => resetTargetOffset());
+  // 세션 진단 버튼
+  const dcb = $('#diagCopyBtn'); if (dcb) dcb.addEventListener('click', copyDiagReport);
+  const ddb = $('#diagDlBtn'); if (ddb) ddb.addEventListener('click', downloadDiagReport);
+  const dab = $('#diagApplyBtn'); if (dab) dab.addEventListener('click', applyDiagSuggestion);
+  // 유튜브 ↔ 내장 반주 전환
+  const ysb = $('#ytSynthBtn');
+  if (ysb) ysb.addEventListener('click', () => {
+    const song = state.song;
+    if (!song || song.audioType !== 'youtube' || state.synthFallback) return;
+    ensureAudio(); if (!ctx) return;
+    if (state.phase === 'playing') {
+      startSynthFallback(song, state.lastT || ytCurrentTime());
+    } else if (state.phase === 'ready') {
+      state.preferSynth = !state.preferSynth;
+      updateYtSynthBtn();
+      toast(state.preferSynth ? '🔁 내장 반주(신스)로 시작할게요 — ▶ 부르기 시작을 눌러 주세요.' : '📺 유튜브 반주로 시작할게요 — ▶ 부르기 시작을 눌러 주세요.', 2800);
+    }
+  });
   // input mode keyboard toggle visibility etc already bound
   updateReadouts();
+  syncTargetToolsUI();
+  updateYtSynthBtn();
 }
 
 /* debug helpers added to window.__karaoke in BOOT patch */
@@ -5975,6 +6464,13 @@ function updateSongCount() {
   const el = $('#songCount');
   if (el) el.textContent = '샘플곡 1곡 · 내 곡 ' + n + '곡';
 }
+/* 제목·가수에 한글/가나가 있는지로 언어를 추정 (chlor-karaoke 힌트) */
+function estimateLang(title, artist) {
+  const t = String(title || '') + ' ' + String(artist || '');
+  if (/[\u3040-\u30ff]/.test(t)) return 'ja';
+  if (/[\uac00-\ud7a3]/.test(t)) return 'ko';
+  return 'en';
+}
 function songCardHTML(song) {
   const durTxt = song.duration > 0 ? fmtTime(song.duration) : '길이 자동';
   let badge = '내 곡', badgeCls = 'mine', chip = '', emoji = song.emoji || '🎵';
@@ -5986,23 +6482,31 @@ function songCardHTML(song) {
   else if (song.source === 'youtube') {
     badge = song.ky ? '금영' : '유튜브'; badgeCls = 'mine';
     chip = (song.ky ? song.ky + ' · ' : '유튜브 반주 · ') + lyrChip;
+    if (song.guideCap) chip += ' · 목표음 간이 패턴';
     colors = ['#d23b3b', '#3d0d16']; emoji = '📺';
     if (song.ytId) thumb = '<img class="song-thumb" loading="lazy" alt="" src="https://i.ytimg.com/vi/' + encodeURIComponent(song.ytId) + '/mqdefault.jpg" onerror="this.remove()">';
   }
   else if (song.source === 'synth') { badge = '자체 반주'; badgeCls = 'mine'; chip = lyrChip + ' · 신스 반주'; }
   else { badge = '내 MR'; badgeCls = 'mine'; chip = lyrChip + ' · 내 MR 파일'; colors = ['#1c8fb0', '#0b2a52']; emoji = '🎵'; }
   const meta = [];
-  const lang = song.rec && song.rec.lang;
+  const lang = (song.rec && song.rec.lang) || estimateLang(song.title, song.artist);
   if (lang === 'ja') meta.push('일본어'); else if (lang === 'ko') meta.push('한국어');
   if (song.artist) meta.push(song.artist);
   meta.push(durTxt);
   meta.push('키 ' + (NOTE_NAMES[((song.keyPc % 12) + 12) % 12] + (song.keyMinor ? 'm' : '')));
   if (song.source === 'builtin' || song.source === 'json') meta.push('BPM ' + Math.round(song.bpm));
   if (song.source === 'synth' && song.preset && SYNTH_PRESETS[song.preset]) meta.push('BPM ' + SYNTH_PRESETS[song.preset].bpm);
+  const pm = PRESET_META[song.id];
+  if (pm && pm.bpm && !(song.source === 'builtin' || song.source === 'json')) meta.push('BPM ' + pm.bpm);
   const del = song.source !== 'builtin' ? '<button type="button" class="song-del" data-del="' + escapeHtml(song.id) + '" aria-label="' + escapeHtml(song.title) + ' 삭제" title="곡 삭제">🗑</button>' : '';
   const kyBadge = '';
   const queued = isQueued(song.id);
-  const desc = song.desc || ((song.lines && song.lines.length) ? song.lines[0].text : '');
+  let desc = song.desc || ((song.lines && song.lines.length) ? song.lines[0].text : '');
+  // LRC를 나중에 자동으로 붙인 곡도 카드에 첫 가사 미리보기를 보여줘요 (chlor-karaoke 힌트)
+  if (song.lines && song.lines.length) {
+    const first = String(song.lines[0].text || '').trim();
+    if (first && desc.indexOf(first.slice(0, 8)) < 0) desc = '♪ ' + first + (desc ? ' · ' + desc : '');
+  }
   const styleTag = song.scoring === 'guide' ? (song.style || '내 곡') : (song.source === 'youtube' ? '유튜브' : song.source === 'synth' ? (SYNTH_PRESETS[song.preset] ? SYNTH_PRESETS[song.preset].label : '자체 반주') : '내 MR');
   return '<div class="song-card' + (song.source === 'builtin' ? '' : ' mine') + '" role="button" tabindex="0" data-id="' + escapeHtml(song.id) + '" aria-label="' + escapeHtml(song.title) + ' 부르기">' +
     '<span class="song-badge ' + badgeCls + '">' + badge + '</span>' + kyBadge +
@@ -6071,6 +6575,9 @@ window.__karaoke = {
   parseYouTubeId, parseJsonSongDef, parseLyrics, parseWordTags, defSong, buildJsonSong, buildSynthSong,
   getLyricsOffset: () => getLyricsOffset(state.song), setLyricsOffset, nudgeLyricsOffset, resetLyricsOffset,
   toggleLyricsHidden, isLyricsHidden: () => lyricsHidden,
+  getTargetOffset: () => getTargetOffset(state.song), setTargetOffset, nudgeTargetOffset, resetTargetOffset,
+  estimateTargetSync, buildDiagReport, renderDiag, fetchYtOEmbed, updateYtSynthBtn,
+  diagHistory: () => { try { return JSON.parse(localStorage.getItem(DIAG_KEY) || '[]'); } catch (e) { return []; } },
   estimatePresetDuration, pitchShiftBuffer, decodeAudio, ensureAudio, dbPut, dbDelete,
   pitchEngine: __pitchEngine,
   getAudioInfo: () => ({ hasCtx: !!ctx, ctxState: ctx ? ctx.state : 'none', ctxTime: ctx ? ctx.currentTime : 0, micReady, sampleRate: ctx ? ctx.sampleRate : 0, accVol: settings.accVol, micGain: settings.micGain, micGainNode: micGainNode ? micGainNode.gain.value : null, musicBusGain: musicBus ? musicBus.gain.value : null, synthBusGain: synthBus ? synthBus.gain.value : null, masterGain: master ? master.gain.value : null }),
